@@ -1,0 +1,875 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>暗記カード</title>
+<style>
+:root{
+  --bg:#E9EDF1; --bg2:#DEE5EB;
+  --ink:#21303A; --ink2:#5A6B77;
+  --paper:#FDFCF7; --paper-line:#E4DFD0;
+  --blue:#1D4ED8; --blue2:#1E40AF; --blue-soft:#E3EAFB;
+  --red:#D93025; --red-soft:#FBE7E5;
+  --green:#0E7A4F; --green-soft:#E1F2EA;
+  --ring:#B9C2CB;
+  --shadow:0 6px 18px rgba(33,48,58,.12);
+  --radius:14px;
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+html,body{height:100%;}
+body{
+  font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Yu Gothic UI","Yu Gothic","Meiryo",sans-serif;
+  background:linear-gradient(160deg,var(--bg) 0%,var(--bg2) 100%);
+  color:var(--ink); line-height:1.65;
+  min-height:100%;
+}
+.wrap{max-width:680px;margin:0 auto;padding:16px 16px 40px;}
+header.app{
+  display:flex;align-items:baseline;justify-content:space-between;gap:10px;
+  padding:14px 2px 12px;flex-wrap:wrap;
+}
+header.app h1{font-size:1.15rem;letter-spacing:.04em;}
+header.app .org{font-size:.75rem;color:var(--ink2);}
+.screen{display:none;}
+.screen.active{display:block;animation:fade .25s ease;}
+@keyframes fade{from{opacity:0;transform:translateY(6px);}to{opacity:1;transform:none;}}
+
+/* ---- home ---- */
+.stats{
+  display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:6px 0 16px;
+}
+.stat{
+  background:#fff;border-radius:var(--radius);padding:10px 8px;text-align:center;box-shadow:var(--shadow);
+}
+.stat b{font-size:1.4rem;display:block;font-variant-numeric:tabular-nums;}
+.stat span{font-size:.7rem;color:var(--ink2);}
+.stat.blue b{color:var(--blue);}
+.stat.red b{color:var(--red);}
+.subjects{margin:0 0 18px;}
+.subjects .lbl{font-size:.75rem;color:var(--ink2);margin-bottom:6px;}
+.chips{display:flex;flex-wrap:wrap;gap:8px;}
+.chip{
+  border:1.5px solid var(--ring);background:#fff;color:var(--ink2);
+  border-radius:999px;padding:5px 14px;font-size:.85rem;cursor:pointer;user-select:none;
+}
+.chip.on{border-color:var(--blue);background:var(--blue-soft);color:var(--blue2);font-weight:600;}
+.modes{display:grid;gap:12px;}
+.mode-card{
+  background:#fff;border:none;border-radius:var(--radius);box-shadow:var(--shadow);
+  padding:16px 18px;text-align:left;cursor:pointer;display:flex;gap:14px;align-items:center;
+  font-family:inherit;color:var(--ink);transition:transform .12s ease;
+}
+.mode-card:active{transform:scale(.98);}
+.mode-card .ic{
+  width:44px;height:44px;border-radius:12px;flex:none;display:flex;align-items:center;justify-content:center;
+  font-size:1.3rem;
+}
+.mode-card.m1 .ic{background:var(--blue-soft);}
+.mode-card.m2 .ic{background:var(--green-soft);}
+.mode-card.m3 .ic{background:var(--red-soft);}
+.mode-card h2{font-size:1rem;}
+.mode-card p{font-size:.78rem;color:var(--ink2);}
+.mode-card .badge{
+  margin-left:auto;flex:none;background:var(--red);color:#fff;font-size:.75rem;font-weight:700;
+  min-width:26px;height:26px;border-radius:13px;display:flex;align-items:center;justify-content:center;padding:0 8px;
+}
+.note{font-size:.72rem;color:var(--ink2);margin-top:18px;text-align:center;}
+
+/* ---- setup ---- */
+.panel{background:#fff;border-radius:var(--radius);box-shadow:var(--shadow);padding:18px;margin-bottom:14px;}
+.panel h3{font-size:.9rem;margin-bottom:10px;color:var(--ink2);font-weight:600;}
+.opt-row{display:flex;flex-wrap:wrap;gap:8px;}
+.opt{
+  border:1.5px solid var(--ring);background:#fff;border-radius:10px;padding:8px 16px;
+  font-size:.9rem;cursor:pointer;font-family:inherit;color:var(--ink);
+}
+.opt.on{border-color:var(--blue);background:var(--blue-soft);color:var(--blue2);font-weight:700;}
+.opt input{width:64px;border:none;outline:none;font-size:.9rem;font-family:inherit;text-align:center;background:transparent;color:inherit;font-weight:inherit;}
+
+/* ---- buttons ---- */
+.btn{
+  display:block;width:100%;border:none;border-radius:12px;padding:14px;font-size:1rem;font-weight:700;
+  font-family:inherit;cursor:pointer;letter-spacing:.05em;transition:transform .1s ease;
+}
+.btn:active{transform:scale(.98);}
+.btn.primary{background:var(--blue);color:#fff;box-shadow:0 4px 12px rgba(29,78,216,.3);}
+.btn.ghost{background:transparent;color:var(--ink2);font-weight:500;padding:10px;}
+.btn:disabled{opacity:.4;cursor:default;}
+.btn-row{display:flex;gap:10px;}
+.btn-row .btn{flex:1;}
+.topbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;gap:8px;}
+.topbar .back{
+  border:none;background:transparent;font-family:inherit;font-size:.85rem;color:var(--ink2);cursor:pointer;padding:6px 4px;
+}
+.topbar .pos{font-size:.85rem;color:var(--ink2);font-variant-numeric:tabular-nums;}
+.pbar{height:5px;border-radius:3px;background:#fff;overflow:hidden;margin-bottom:16px;box-shadow:inset 0 1px 3px rgba(0,0,0,.08);}
+.pbar i{display:block;height:100%;background:var(--blue);border-radius:3px;transition:width .25s ease;}
+
+/* ---- card (単語カード風) ---- */
+.cardbox{perspective:1200px;margin-bottom:16px;}
+.card{
+  position:relative;width:100%;min-height:300px;transform-style:preserve-3d;
+  transition:transform .45s cubic-bezier(.4,.2,.2,1);cursor:pointer;
+}
+.card.flip{transform:rotateY(180deg);}
+.face{
+  position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;
+  background:
+    radial-gradient(circle 9px at 26px 26px, var(--bg) 8px, transparent 9px),
+    repeating-linear-gradient(transparent 0,transparent 31px,var(--paper-line) 31px,var(--paper-line) 32px),
+    var(--paper);
+  border-radius:16px;box-shadow:var(--shadow);
+  padding:30px 24px 56px;display:flex;flex-direction:column;
+}
+.face::before{ /* リング */
+  content:"";position:absolute;top:14px;left:14px;width:24px;height:24px;
+  border:3px solid var(--ring);border-radius:50%;
+  border-top-color:transparent;transform:rotate(-45deg);
+}
+.face.back{transform:rotateY(180deg);}
+.face .tag{font-size:.7rem;color:var(--ink2);letter-spacing:.1em;margin-bottom:10px;text-align:right;}
+.face .qtext{
+  flex:1;display:flex;align-items:center;justify-content:center;text-align:center;
+  font-size:1.15rem;font-weight:600;white-space:pre-wrap;word-break:break-word;
+}
+.face.back .qtext{color:var(--blue2);font-size:1.2rem;}
+.face .exp{
+  font-size:.82rem;color:var(--ink2);border-top:1px dashed var(--ring);padding-top:8px;margin-top:8px;white-space:pre-wrap;
+}
+.face .hint{
+  position:absolute;bottom:14px;left:0;right:0;text-align:center;font-size:.72rem;color:var(--ink2);
+}
+.mark{
+  position:absolute;top:18px;right:18px;font-size:.72rem;font-weight:700;padding:3px 10px;border-radius:999px;
+}
+.mark.learned{background:var(--green-soft);color:var(--green);}
+.mark.weak{background:var(--red-soft);color:var(--red);}
+.judge{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px;}
+.judge .btn.no{background:#fff;color:var(--red);border:2px solid var(--red);}
+.judge .btn.yes{background:#fff;color:var(--green);border:2px solid var(--green);}
+.judge .btn.yes.solid{background:var(--green);color:#fff;}
+.nav{display:flex;justify-content:space-between;align-items:center;}
+.nav button{
+  border:none;background:transparent;font-family:inherit;font-size:.9rem;color:var(--blue2);cursor:pointer;padding:8px 12px;font-weight:600;
+}
+.nav button:disabled{opacity:.3;}
+
+/* ---- quiz ---- */
+.qpanel{background:var(--paper);border-radius:16px;box-shadow:var(--shadow);padding:24px 22px;margin-bottom:14px;position:relative;}
+.qpanel .meta{display:flex;justify-content:space-between;font-size:.72rem;color:var(--ink2);margin-bottom:12px;}
+.qpanel .qtext{font-size:1.1rem;font-weight:600;white-space:pre-wrap;word-break:break-word;min-height:80px;}
+.oxrow{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px;}
+.oxbtn{
+  border:2.5px solid var(--ring);background:#fff;border-radius:14px;padding:18px;font-size:2rem;font-weight:800;
+  cursor:pointer;font-family:inherit;transition:transform .1s ease;
+}
+.oxbtn:active{transform:scale(.96);}
+.oxbtn.o{color:var(--blue);}
+.oxbtn.x{color:var(--red);}
+.feedback{
+  border-radius:12px;padding:14px 16px;margin-bottom:12px;animation:fade .2s ease;
+}
+.feedback.ok{background:var(--green-soft);border:1.5px solid var(--green);}
+.feedback.ng{background:var(--red-soft);border:1.5px solid var(--red);}
+.feedback .head{font-weight:800;font-size:1rem;margin-bottom:6px;}
+.feedback.ok .head{color:var(--green);}
+.feedback.ng .head{color:var(--red);}
+.feedback .ans{font-size:.95rem;white-space:pre-wrap;}
+.feedback .ans b{color:var(--blue2);}
+.feedback .exp{font-size:.8rem;color:var(--ink2);margin-top:6px;border-top:1px dashed rgba(0,0,0,.15);padding-top:6px;white-space:pre-wrap;}
+
+/* ---- multiple choice ---- */
+.mcrow{display:flex;flex-direction:column;gap:10px;margin-bottom:12px;}
+.mcbtn{
+  display:flex;align-items:center;gap:12px;text-align:left;
+  border:2px solid var(--ring);background:#fff;border-radius:12px;padding:14px 16px;
+  font-size:1rem;font-family:inherit;color:var(--ink);cursor:pointer;transition:transform .1s ease;
+}
+.mcbtn:active{transform:scale(.99);}
+.mcbtn.sel{border-color:var(--blue);background:var(--blue-soft);}
+.mcbtn .mcn{
+  flex:none;width:28px;height:28px;border-radius:50%;background:var(--bg);color:var(--ink2);
+  display:flex;align-items:center;justify-content:center;font-weight:800;font-size:.9rem;
+}
+.mcbtn.sel .mcn{background:var(--blue);color:#fff;}
+.mcbtn .mct{flex:1;white-space:pre-wrap;word-break:break-word;}
+
+/* ---- voice ---- */
+.btn.voice{background:#fff;color:var(--blue2);border:2px solid var(--blue);margin-bottom:10px;}
+.btn.voice.rec{background:var(--red-soft);color:var(--red);border-color:var(--red);}
+.mic-text{
+  background:var(--blue-soft);border-radius:10px;padding:10px 14px;margin-bottom:10px;
+  font-size:.95rem;white-space:pre-wrap;word-break:break-word;color:var(--ink);min-height:20px;
+}
+
+/* ---- result ---- */
+.result-hero{
+  background:#fff;border-radius:16px;box-shadow:var(--shadow);padding:26px 20px;text-align:center;margin-bottom:14px;
+}
+.result-hero .score{font-size:3rem;font-weight:800;font-variant-numeric:tabular-nums;}
+.result-hero .score small{font-size:1.1rem;color:var(--ink2);font-weight:600;}
+.result-hero .rate{font-size:.9rem;color:var(--ink2);}
+.result-hero .msg{margin-top:8px;font-size:.95rem;font-weight:700;}
+.wrongs{margin-bottom:14px;}
+.wrongs h3{font-size:.85rem;color:var(--ink2);margin-bottom:8px;}
+.witem{
+  background:#fff;border-left:4px solid var(--red);border-radius:10px;padding:10px 14px;margin-bottom:8px;box-shadow:var(--shadow);
+}
+.witem .q{font-size:.9rem;font-weight:600;white-space:pre-wrap;}
+.witem .a{font-size:.85rem;color:var(--blue2);margin-top:4px;white-space:pre-wrap;}
+.witem .e{font-size:.75rem;color:var(--ink2);margin-top:3px;white-space:pre-wrap;}
+.empty{
+  text-align:center;padding:50px 20px;color:var(--ink2);font-size:.9rem;background:#fff;border-radius:var(--radius);box-shadow:var(--shadow);
+}
+.empty .big{font-size:2.4rem;margin-bottom:10px;}
+@media (max-width:420px){
+  .stats{gap:6px;}
+  .face{padding:26px 18px 50px;}
+}
+@media (prefers-reduced-motion: reduce){
+  .card{transition:none;}
+  .screen.active{animation:none;}
+}
+</style>
+
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#1D4ED8">
+<link rel="apple-touch-icon" href="icon-192.png">
+</head>
+<body>
+<div class="wrap">
+  <header class="app">
+    <h1 id="appTitle">暗記カード</h1>
+    <div class="org" id="appOrg"></div>
+  </header>
+
+  <!-- ホーム -->
+  <section class="screen active" id="scrHome">
+    <div class="stats">
+      <div class="stat"><b id="stTotal">0</b><span>登録問題数</span></div>
+      <div class="stat blue"><b id="stLearned">0</b><span>覚えた</span></div>
+      <div class="stat red"><b id="stWeak">0</b><span>弱点</span></div>
+    </div>
+    <div class="subjects" id="subjBlock">
+      <div class="lbl">出題範囲(項目)</div>
+      <div class="chips" id="subjChips"></div>
+    </div>
+    <div class="subjects" id="typeBlock">
+      <div class="lbl">出題形式</div>
+      <div class="chips" id="typeChips"></div>
+    </div>
+    <div class="modes">
+      <button class="mode-card m1" onclick="goSetup('memorize')">
+        <span class="ic">&#128214;</span>
+        <span><h2>暗記モード</h2><p>カードをめくって覚える(順番・ランダム)</p></span>
+      </button>
+      <button class="mode-card m2" onclick="goSetup('practice')">
+        <span class="ic">&#9999;&#65039;</span>
+        <span><h2>練習モード</h2><p>問題数を決めてテスト形式で挑戦</p></span>
+      </button>
+      <button class="mode-card m3" onclick="startReview()">
+        <span class="ic">&#128293;</span>
+        <span><h2>弱点復習</h2><p>間違えた問題だけを出題</p></span>
+        <span class="badge" id="weakBadge" style="display:none">0</span>
+      </button>
+    </div>
+    <p class="note" id="storageNote"></p>
+  </section>
+
+  <!-- 設定 -->
+  <section class="screen" id="scrSetup">
+    <div class="topbar"><button class="back" onclick="show('scrHome')">&#8592; ホームへ</button></div>
+    <div class="panel" id="setupOrder" style="display:none">
+      <h3>出題順</h3>
+      <div class="opt-row">
+        <button class="opt on" data-order="seq" onclick="pickOrder(this)">順番どおり</button>
+        <button class="opt" data-order="rand" onclick="pickOrder(this)">ランダム</button>
+      </div>
+    </div>
+    <div class="panel" id="setupCount" style="display:none">
+      <h3>問題数</h3>
+      <div class="opt-row" id="countRow"></div>
+    </div>
+    <div class="panel">
+      <h3>対象</h3>
+      <p style="font-size:.9rem" id="setupScope"></p>
+    </div>
+    <button class="btn primary" id="btnStart" onclick="startSession()">スタート</button>
+  </section>
+
+  <!-- 暗記モード -->
+  <section class="screen" id="scrCard">
+    <div class="topbar">
+      <button class="back" onclick="confirmExit()">&#8592; 終了</button>
+      <span class="pos" id="cardPos"></span>
+    </div>
+    <div class="pbar"><i id="cardBar"></i></div>
+    <div class="cardbox">
+      <div class="card" id="card" onclick="flipCard()">
+        <div class="face front">
+          <span class="mark" id="cardMark" style="display:none"></span>
+          <div class="tag" id="cardSubjF"></div>
+          <div class="qtext" id="cardQ"></div>
+          <div class="hint">タップして答えを見る</div>
+        </div>
+        <div class="face back">
+          <div class="tag" id="cardSubjB"></div>
+          <div class="qtext" id="cardA"></div>
+          <div class="exp" id="cardExp" style="display:none"></div>
+          <div class="hint">タップして問題に戻る</div>
+        </div>
+      </div>
+    </div>
+    <div class="judge">
+      <button class="btn no" onclick="judgeCard(false)">まだ &#10005;</button>
+      <button class="btn yes" onclick="judgeCard(true)">覚えた &#9711;</button>
+    </div>
+    <div class="nav">
+      <button id="btnPrev" onclick="moveCard(-1)">&#8592; 前へ</button>
+      <button id="btnNext" onclick="moveCard(1)">次へ &#8594;</button>
+    </div>
+  </section>
+
+  <!-- 練習/復習モード -->
+  <section class="screen" id="scrQuiz">
+    <div class="topbar">
+      <button class="back" onclick="confirmExit()">&#8592; 終了</button>
+      <span class="pos" id="quizPos"></span>
+    </div>
+    <div class="pbar"><i id="quizBar"></i></div>
+    <div class="qpanel">
+      <div class="meta"><span id="quizSubj"></span><span id="quizType"></span></div>
+      <div class="qtext" id="quizQ"></div>
+    </div>
+    <div id="quizControls"></div>
+  </section>
+
+  <!-- 結果 -->
+  <section class="screen" id="scrResult">
+    <div class="topbar"><button class="back" onclick="show('scrHome'); refreshHome()">&#8592; ホームへ</button></div>
+    <div class="result-hero">
+      <div class="score" id="resScore"></div>
+      <div class="rate" id="resRate"></div>
+      <div class="msg" id="resMsg"></div>
+    </div>
+    <div class="wrongs" id="resWrongs"></div>
+    <div class="btn-row">
+      <button class="btn primary" id="btnRetryWrong" onclick="retryWrong()">間違いをもう一度</button>
+    </div>
+    <button class="btn ghost" onclick="show('scrHome'); refreshHome()">ホームに戻る</button>
+  </section>
+</div>
+
+<script>
+"use strict";
+const APP_DATA = {"id":"idmqak263i90e8c","title":"1年微生物学暗記カード","org":"国際医療専門学校　臨床検査学科","questions":[{"id":"q1","subject":"化学療法","type":"mc","q":"抗菌薬の作用機序について誤っているのはどれか。","a":"5","exp":"β-ラクタムはPBPに結合し細胞壁合成を阻害する。","choices":["バンコマイシンは細胞壁合成を阻害する","キノロンはDNA複製を阻害する","アミノグリコシドはタンパク質合成を阻害する","β-ラクタムは細胞壁合成を阻害する","β-ラクタムはリボソームに作用しタンパク質合成を阻害する"]},{"id":"q2","subject":"病原性","type":"mc","q":"グラム陰性菌の外膜に存在し内毒素として働く成分はどれか。","a":"2","exp":"グラム陰性菌外膜のLPSがエンドトキシンとして作用する。","choices":["タイコ酸","リポ多糖(LPS)","ペプチドグリカン","ムレイン","キチン"]},{"id":"q3","subject":"形態と構造","type":"mc","q":"グラム陽性菌の特徴として正しいものを2つ選べ。","a":"2,4","exp":"グラム陽性菌は厚いペプチドグリカン層とタイコ酸をもち紫色に染まる。LPS・外膜は陰性菌。","choices":["グラム染色で赤く染まる","タイコ酸をもつ","内毒素の主体である","厚いペプチドグリカン層をもつ","外膜のLPSをもつ"]},{"id":"q4","subject":"化学療法","type":"mc","q":"薬剤感受性試験のS・I・Rのうち「感性」を表すのはどれか。","a":"4","exp":"S=Susceptible(感性)、I=Intermediate(中間)、R=Resistant(耐性)。","choices":["R","I","M","S","V"]},{"id":"q5","subject":"形態と構造","type":"mc","q":"ウイルスがもつ遺伝物質はどれか。","a":"4","exp":"ウイルスはDNAかRNAのいずれか一方を遺伝物質としてもつ。","choices":["遺伝物質をもたない","常にRNAのみ","常にDNAのみ","DNAまたはRNAのいずれか","常にDNAとRNAの両方"]},{"id":"q6","subject":"病原性","type":"mc","q":"母体から胎児・新生児へ伝播する感染経路はどれか。","a":"5","exp":"経胎盤・産道・母乳を介して母から子へ伝わる。","choices":["水平感染","飛沫感染","空気感染","接触感染","垂直感染"]},{"id":"q7","subject":"滅菌・消毒","type":"mc","q":"高圧蒸気滅菌(オートクレーブ)の標準的条件はどれか。","a":"5","exp":"飽和水蒸気下121℃・15〜20分。芽胞も死滅させる。","choices":["160℃・5分","60℃・30分","80℃・10分","100℃・1分","121℃・15〜20分"]},{"id":"q8","subject":"形態と構造","type":"mc","q":"らせん状の形態をもつ細菌はどれか。","a":"2","exp":"スピロヘータはらせん状の形態をもつ。","choices":["ブドウ球菌","スピロヘータ","肺炎球菌","枯草菌","大腸菌"]},{"id":"q9","subject":"形態と構造","type":"mc","q":"細菌が宿主細胞や物体表面に付着する際に用いる構造はどれか。","a":"5","exp":"付着線毛は付着に、性線毛は接合に関与する。","choices":["鞭毛","核様体","リボソーム","芽胞","線毛"]},{"id":"q10","subject":"化学療法","type":"mc","q":"カルバペネム耐性腸内細菌目細菌を表す略語はどれか。","a":"3","exp":"CRE=Carbapenem-Resistant Enterobacterales。","choices":["MDRP","VRE","CRE","MRSA","PRSP"]},{"id":"q11","subject":"病原性","type":"mc","q":"外毒素の説明として正しいのはどれか。","a":"5","exp":"外毒素は主にタンパク質性で一般に易熱性・抗原性が高い。","choices":["抗原性をもたない","常に耐熱性である","LPSからなる","グラム陰性菌の細胞壁成分","菌が菌体外に分泌するタンパク質性毒素"]},{"id":"q12","subject":"化学療法","type":"mc","q":"最小発育阻止濃度(MIC)を測定できる方法はどれか。","a":"3","exp":"希釈系列に菌を接種し発育を阻止する最小濃度(MIC)を求める。","choices":["コアグラーゼ試験","カタラーゼ試験","微量液体希釈法","グラム染色","普通のディスク拡散法のみ"]},{"id":"q13","subject":"病原性","type":"mc","q":"血液培養の主な目的はどれか。","a":"4","exp":"血液培養は本来無菌の血液中の起因菌を検出する。","choices":["環境細菌の計測","便の常在菌検査","皮膚常在菌の同定","菌血症・敗血症の原因菌検出","尿路感染の局所診断"]},{"id":"q14","subject":"培養と培地","type":"mc","q":"酸素が存在すると増殖できない細菌はどれか。","a":"4","exp":"偏性嫌気性菌は酸素により増殖が阻害される(例:クロストリジウム)。","choices":["通性嫌気性菌","偏性好気性菌","微好気性菌","偏性嫌気性菌","耐気性菌"]},{"id":"q15","subject":"培養と培地","type":"mc","q":"ウイルスの培養に必要なものはどれか。","a":"4","exp":"ウイルスは人工培地では増えず、生きた細胞が必要。","choices":["チョコレート寒天","血液寒天培地のみ","液体培地のみ","生きた細胞(培養細胞・発育鶏卵など)","普通寒天培地"]},{"id":"q16","subject":"培養と培地","type":"mc","q":"血液寒天培地で完全溶血(透明)を示す溶血様式はどれか。","a":"2","exp":"β溶血は赤血球を完全に溶解し集落周囲が透明になる。","choices":["α溶血","β溶血","二重溶血","非溶血","γ溶血"]},{"id":"q17","subject":"化学療法","type":"mc","q":"濃度勾配ストリップでMICを測定する方法はどれか。","a":"1","exp":"E-testは楕円形阻止円とストリップの接点でMICを読み取る。","choices":["E-test(濃度勾配法)","CAMP試験","ディスク拡散法","カタラーゼ試験","微量液体希釈法"]},{"id":"q18","subject":"滅菌・消毒","type":"mc","q":"細菌が熱・乾燥・消毒薬に強い抵抗性を示すために形成する構造はどれか。","a":"2","exp":"芽胞は環境抵抗性が高く通常の煮沸では死滅しにくい。","choices":["核様体","芽胞","線毛","鞭毛","莢膜"]},{"id":"q19","subject":"染色","type":"mc","q":"細菌のグラム染色性を決定づける最大の要因はどれか。","a":"4","exp":"ペプチドグリカン層の厚さなど細胞壁構造が染色性を決める。","choices":["芽胞の有無","莢膜の有無","鞭毛の有無","細胞壁の構造の違い","運動性の有無"]},{"id":"q20","subject":"染色","type":"mc","q":"グラム染色で最初に用いる染色液はどれか。","a":"3","exp":"手順は①クリスタルバイオレット→②ルゴール(媒染)→③脱色→④サフラニン。","choices":["エタノール","サフラニン","クリスタルバイオレット","メチレンブルー","ルゴール液"]},{"id":"q21","subject":"染色","type":"mc","q":"グラム染色像で「ブドウの房状」に配列する菌はどれか。","a":"4","exp":"ブドウ球菌は不規則な房状に配列する。","choices":["双球菌","レンサ球菌","らせん菌","ブドウ球菌","桿菌の連鎖"]},{"id":"q22","subject":"滅菌・消毒","type":"mc","q":"手指消毒に広く用いられる速乾性擦式製剤の主成分はどれか。","a":"1","exp":"速乾性手指消毒薬はアルコールを主成分とする。","choices":["アルコール","次亜塩素酸ナトリウム高濃度","グルタラール","ヨードチンキ原液","ホルマリン"]},{"id":"q23","subject":"培養と培地","type":"mc","q":"一般的な細菌の至適発育pHはどれか。","a":"2","exp":"多くの細菌は中性付近(約pH6〜8)でよく発育する。","choices":["pH13前後","中性付近(pH7前後)","強酸性(pH2)","pH4前後","強アルカリ性(pH11)"]},{"id":"q24","subject":"滅菌・消毒","type":"mc","q":"滅菌・消毒について誤っているのはどれか。","a":"3","exp":"消毒は病原微生物を害のない程度まで減らすこと。完全死滅は滅菌。","choices":["滅菌は芽胞を含む全微生物が対象","オートクレーブは121℃・15〜20分が標準","消毒はすべての微生物を死滅させることである","乾熱滅菌は160〜180℃で行う","濾過滅菌は加熱できない液体に用いる"]},{"id":"q25","subject":"形態と構造","type":"mc","q":"細菌の細胞壁の主成分はどれか。","a":"2","exp":"細菌細胞壁の基本骨格はペプチドグリカン(ムレイン)。","choices":["セルロース","ペプチドグリカン","キチン","コレステロール","エルゴステロール"]},{"id":"q26","subject":"培養と培地","type":"mc","q":"多くの病原細菌の至適発育温度はどれか。","a":"3","exp":"ヒト病原菌の多くは中温菌で体温付近を好む。","choices":["約65℃","約20℃","約37℃","約4℃","約55℃"]},{"id":"q27","subject":"化学療法","type":"mc","q":"薬剤耐性菌とその耐性機構の組合せで正しいものを2つ選べ。","a":"1,2","exp":"MRSAはmecA由来PBP2'、VREはバンコマイシン耐性。ESBL/MBLはβ-ラクタマーゼ産生。","choices":["MRSA — PBP2'(mecA)","VRE — バンコマイシン耐性","ESBL — 細胞壁の肥厚","MBL — 葉酸合成阻害","CRE — 鞭毛の消失"]},{"id":"q28","subject":"化学療法","type":"mc","q":"細胞壁合成を阻害する抗菌薬を2つ選べ。","a":"2,3","exp":"β-ラクタム(ペニシリン)とバンコマイシンは細胞壁合成を阻害する。","choices":["エリスロマイシン","ペニシリン","バンコマイシン","レボフロキサシン","ゲンタマイシン"]},{"id":"q29","subject":"病原性","type":"mc","q":"感染が成立しても症状を示さない状態を何というか。","a":"1","exp":"不顕性感染では症状が現れない。","choices":["不顕性感染","再感染","二次感染","顕性感染","混合感染"]},{"id":"q30","subject":"形態と構造","type":"mc","q":"原核生物と真核生物を区別する最大の構造的特徴はどれか。","a":"4","exp":"原核生物は核膜に包まれた核をもたず、DNAが細胞質中に存在する。","choices":["細胞壁の有無","リボソームの有無","DNAの有無","核膜の有無","細胞膜の有無"]},{"id":"q31","subject":"形態と構造","type":"mc","q":"真菌の細胞壁の主成分はどれか。","a":"3","exp":"真菌細胞壁はキチンやβ-グルカンが主体で細菌と異なる。","choices":["ペプチドグリカン","セルロース","キチン・β-グルカン","タイコ酸","リポ多糖"]},{"id":"q32","subject":"形態と構造","type":"mc","q":"細菌の大きさを表す単位として最も適切なのはどれか。","a":"2","exp":"細菌は概ね1μm前後でマイクロメートル(μm)で表す。ウイルスはnm単位。","choices":["nm","μm","cm","pm","mm"]},{"id":"q33","subject":"形態と構造","type":"mc","q":"グラム陰性菌に当てはまるものを2つ選べ。","a":"2,4","exp":"大腸菌・緑膿菌はグラム陰性。ブドウ球菌・肺炎球菌・破傷風菌はグラム陽性。","choices":["破傷風菌","大腸菌","黄色ブドウ球菌","緑膿菌","肺炎球菌"]},{"id":"q34","subject":"形態と構造","type":"mc","q":"原核生物に分類される微生物はどれか。","a":"5","exp":"原核生物は核膜をもたない。細菌のみが原核生物で、真菌・原虫・酵母・カビは真核生物。","choices":["真菌","カビ","酵母","原虫","細菌"]},{"id":"q35","subject":"化学療法","type":"mc","q":"薬剤感受性試験について誤っているのはどれか。","a":"2","exp":"阻止円が大きいほど感受性が高い。小さいほど耐性が強い。","choices":["ディスク拡散法はミューラー・ヒントン寒天を用いる","阻止円が小さいほど感受性が高い","Sは感性を表す","MICは微量液体希釈法で測定する","E-testで MICを測定できる"]},{"id":"q36","subject":"染色","type":"mc","q":"グラム染色像で「連鎖状」に配列する球菌はどれか。","a":"3","exp":"レンサ球菌は鎖状に連なって配列する。","choices":["桿菌","八連球菌","レンサ球菌","四連球菌","ブドウ球菌"]},{"id":"q37","subject":"滅菌・消毒","type":"mc","q":"エタノールの殺菌力が最も高い濃度はどれか。","a":"2","exp":"エタノールは約70%付近で最も殺菌力が高い。","choices":["100%","約70%","50%","20%","5%"]},{"id":"q38","subject":"形態と構造","type":"mc","q":"芽胞を形成する菌属を2つ選べ。","a":"1,4","exp":"Bacillus属とClostridium属が芽胞を形成する。","choices":["クロストリジウム属","ブドウ球菌属","ナイセリア属","バチルス属","レンサ球菌属"]},{"id":"q39","subject":"培養と培地","type":"mc","q":"酸素の有無にかかわらず増殖できる細菌はどれか。","a":"4","exp":"通性嫌気性菌は好気・嫌気どちらでも増殖可能(例:大腸菌)。","choices":["好酸性菌","偏性好気性菌","偏性嫌気性菌","通性嫌気性菌","微好気性菌"]},{"id":"q40","subject":"培養と培地","type":"mc","q":"偏性好気性菌に該当するものを2つ選べ。","a":"3,4","exp":"結核菌・緑膿菌は偏性好気性菌。大腸菌は通性嫌気性、クロストリジウムは偏性嫌気性。","choices":["カンピロバクター","クロストリジウム属","結核菌","緑膿菌","大腸菌"]},{"id":"q41","subject":"病原性","type":"mc","q":"細菌の貪食抵抗性(病原性)に関与する表層構造はどれか。","a":"1","exp":"莢膜は多糖などからなり貪食抵抗性を与える。","choices":["莢膜","プラスミド","核様体","細胞壁","鞭毛"]},{"id":"q42","subject":"滅菌・消毒","type":"mc","q":"芽胞にも有効で熱に弱い器材に用いるガス滅菌はどれか。","a":"1","exp":"EOGガス滅菌は熱に弱い器材に用い芽胞にも有効。","choices":["酸化エチレンガス滅菌","オゾン水洗浄のみ","二酸化炭素処理","窒素ガス処理","酸素ガス処理"]},{"id":"q43","subject":"培養と培地","type":"mc","q":"細菌が2倍に増えるのに要する時間を何というか。","a":"1","exp":"世代時間(倍加時間)。大腸菌は好条件下で約20分。","choices":["世代時間","死滅期","対数期","定常期","誘導期"]},{"id":"q44","subject":"滅菌・消毒","type":"mc","q":"嫌気性菌の培養に適した方法はどれか。","a":"3","exp":"嫌気性菌は酸素を除いた環境で培養する。","choices":["CO₂を完全に除く","通常の好気培養","嫌気ジャーや嫌気チャンバーを用いる","冷蔵庫内で培養","紫外線照射下で培養"]},{"id":"q45","subject":"化学療法","type":"mc","q":"薬剤感受性判定のクライテリアに含まれるものを2つ選べ。","a":"3,5","exp":"判定はS(感性)・I(中間)・R(耐性)の3区分。設問では該当する2つを選ぶ。","choices":["N(陰性)","V(可変)","S(感性)","P(陽性)","R(耐性)"]},{"id":"q46","subject":"化学療法","type":"mc","q":"ディスク拡散法で阻止円が大きいほど示されるのはどれか。","a":"1","exp":"阻止円が大きいほど薬剤がよく効く=感受性が高い。","choices":["その薬剤への感受性が高い","耐性が強い","薬剤が無効","培地が不良","菌量が多い"]},{"id":"q47","subject":"形態と構造","type":"mc","q":"細菌がもつ染色体外の環状DNAはどれか。","a":"4","exp":"プラスミドは染色体外DNAで薬剤耐性遺伝子などを運ぶ。","choices":["核様体","メソソーム","リボソーム","プラスミド","リソソーム"]},{"id":"q48","subject":"病原性","type":"mc","q":"内毒素について誤っているのはどれか。","a":"4","exp":"それは外毒素の説明。内毒素はLPSで分泌されない細胞壁成分。","choices":["グラム陰性菌のLPSである","発熱を引き起こす","外膜に存在する","菌が菌体外へ分泌するタンパク質である","一般に耐熱性が高い"]},{"id":"q49","subject":"化学療法","type":"mc","q":"薬剤耐性菌について誤っているのはどれか。","a":"1","exp":"MRSAはmecA(PBP2')による。vanAはVREの耐性遺伝子。","choices":["MRSAの耐性はvanA遺伝子による","ESBLはクラブラン酸で阻害される","MRSAはmecAをもつ","CREはカルバペネムに耐性","VREはバンコマイシン耐性腸球菌"]},{"id":"q50","subject":"化学療法","type":"mc","q":"アミノグリコシド系抗菌薬の主な作用機序はどれか。","a":"1","exp":"アミノグリコシドは30Sリボソームに作用しタンパク質合成を阻害する。","choices":["タンパク質合成阻害(30Sリボソーム)","葉酸合成阻害","細胞膜溶解","細胞壁合成阻害","DNA複製阻害"]},{"id":"q51","subject":"化学療法","type":"mc","q":"薬剤耐性が菌から菌へ伝播する主な機構はどれか。","a":"3","exp":"接合によりプラスミド上の耐性遺伝子が他菌へ伝播する。","choices":["莢膜産生","胞子発芽","プラスミドの接合伝達","鞭毛運動","芽胞形成"]},{"id":"q52","subject":"化学療法","type":"mc","q":"β-ラクタム系抗菌薬の主な作用点はどれか。","a":"4","exp":"β-ラクタムはPBPに結合し細胞壁合成を阻害する。","choices":["細胞膜障害","葉酸合成阻害","核酸合成阻害","細胞壁(ペプチドグリカン)合成阻害","タンパク質合成阻害"]},{"id":"q53","subject":"形態と構造","type":"mc","q":"グラム陽性菌の細胞壁に特徴的な成分はどれか。","a":"4","exp":"タイコ酸はグラム陽性菌細胞壁に特徴的な成分。","choices":["リポ多糖","外膜","エンドトキシン","タイコ酸","ポーリン"]},{"id":"q54","subject":"病原性","type":"mc","q":"細菌内毒素の発熱性を検出する試験はどれか。","a":"4","exp":"リムルス試験はカブトガニ血球抽出物で内毒素を検出する。","choices":["CAMP試験","コアグラーゼ試験","オキシダーゼ試験","リムルス試験","カタラーゼ試験"]},{"id":"q55","subject":"滅菌・消毒","type":"mc","q":"消毒の定義として正しいのはどれか。","a":"1","exp":"消毒は病原微生物を感染を起こさない程度まで殺滅・減少させること。","choices":["病原微生物を害のない程度まで減少させること","芽胞だけを除くこと","物体を洗浄するだけのこと","すべての微生物を死滅させること","菌を培養すること"]},{"id":"q56","subject":"培養と培地","type":"mc","q":"無菌操作を行う際に用いる装置はどれか。","a":"2","exp":"安全キャビネット等で清浄環境を保ち無菌操作を行う。","choices":["インキュベーターのみ","安全キャビネット(クリーンベンチ)","分光光度計","電気泳動槽","遠心機"]},{"id":"q57","subject":"滅菌・消毒","type":"mc","q":"白金耳の滅菌に用いる最も簡便な方法はどれか。","a":"1","exp":"白金耳を直接炎で焼く簡便・確実な方法。","choices":["火炎滅菌","煮沸消毒","高圧蒸気滅菌","濾過滅菌","紫外線照射"]},{"id":"q58","subject":"化学療法","type":"mc","q":"ESBL産生菌の確認試験で用いる阻害剤はどれか。","a":"3","exp":"ESBLはクラブラン酸添加で阻止円が5mm以上拡大すれば陽性とする。","choices":["EDTA","アジ化ナトリウム","クラブラン酸","ジピコリン酸","ボロン酸"]},{"id":"q59","subject":"形態と構造","type":"mc","q":"細菌の運動に関与する構造はどれか。","a":"3","exp":"鞭毛は運動器官で、配置は菌の鑑別にも利用される。","choices":["芽胞","プラスミド","鞭毛","線毛","莢膜"]},{"id":"q60","subject":"化学療法","type":"mc","q":"MRSAのメチシリン耐性に関与する遺伝子はどれか。","a":"1","exp":"mecAがコードするPBP2'(PBP2a)によりβ-ラクタムへの親和性が低下する。","choices":["mecA","katG","blaCTX","vanA","rpoB"]},{"id":"q61","subject":"染色","type":"mc","q":"莢膜の観察に用いられる染色法はどれか。","a":"4","exp":"墨汁染色で背景を黒くし莢膜を抜けて観察する。","choices":["ギムザ染色","芽胞染色","グラム染色","墨汁染色","抗酸菌染色"]},{"id":"q62","subject":"培養と培地","type":"mc","q":"増殖に酸素を必須とする細菌はどれか。","a":"4","exp":"偏性好気性菌は酸素が必須(例:結核菌・緑膿菌)。","choices":["発酵菌","通性嫌気性菌","偏性嫌気性菌","偏性好気性菌","耐気性菌"]},{"id":"q63","subject":"培養と培地","type":"mc","q":"細菌の定量培養で菌数の単位として用いられるのはどれか。","a":"2","exp":"CFU(colony forming unit)は生菌数の指標。","choices":["Pa","CFU(コロニー形成単位)","cd","Gy","mol"]},{"id":"q64","subject":"形態と構造","type":"mc","q":"芽胞を形成する代表的な菌属はどれか。","a":"3","exp":"BacillusやClostridiumが芽胞を形成する。","choices":["大腸菌属","レンサ球菌属","バチルス属","ブドウ球菌属","ナイセリア属"]},{"id":"q65","subject":"染色","type":"mc","q":"感染症の起因菌を特定するために最初に行う基本的検鏡はどれか。","a":"4","exp":"グラム染色は迅速に菌の形態と染色性を把握する基本検査。","choices":["培養のみ","暗視野のみ","PCRのみ","グラム染色","電子顕微鏡"]},{"id":"q66","subject":"培養と培地","type":"mc","q":"増殖曲線で菌が指数関数的に増殖する時期はどれか。","a":"2","exp":"対数増殖期は菌が最も活発に分裂し性状が安定する。","choices":["死滅期","対数増殖期","定常期","誘導期","休止期"]},{"id":"q67","subject":"培養と培地","type":"mc","q":"普通寒天培地に発育させて肉眼で観察できる細菌の集合体を何というか。","a":"5","exp":"単一の菌が増殖してできる肉眼的集合体を集落(コロニー)という。","choices":["胞子","プラーク","バイオフィルムのみ","菌叢","集落(コロニー)"]},{"id":"q68","subject":"形態と構造","type":"mc","q":"生きた細胞内でのみ増殖できる微生物はどれか。","a":"5","exp":"ウイルスは自己増殖能をもたない偏性細胞内寄生体である。","choices":["放線菌","大腸菌","枯草菌","酵母","ウイルス"]},{"id":"q69","subject":"染色","type":"mc","q":"グラム染色の後染色(対比染色)に用いる色素はどれか。","a":"5","exp":"脱色後にサフラニンで染め、陰性菌を赤(ピンク)に染め出す。","choices":["ルゴール液","メチレンブルー","マラカイトグリーン","クリスタルバイオレット","サフラニン"]},{"id":"q70","subject":"滅菌・消毒","type":"mc","q":"芽胞について誤っているのはどれか。","a":"4","exp":"芽胞は消毒用エタノールに抵抗性で容易には死滅しない。","choices":["熱に強い抵抗性をもつ","Bacillus属が形成する","乾燥に強い","通常の消毒用エタノールで容易に死滅する","通常の煮沸では死滅しにくい"]},{"id":"q71","subject":"病原性","type":"mc","q":"免疫低下時に弱毒微生物が感染を起こす病態はどれか。","a":"2","exp":"日和見感染は宿主の抵抗力低下時に起こる感染。","choices":["垂直感染","日和見感染","水平感染","潜伏感染","顕性感染"]},{"id":"q72","subject":"滅菌・消毒","type":"mc","q":"滅菌の定義として正しいのはどれか。","a":"4","exp":"滅菌は芽胞を含むすべての微生物が対象。","choices":["病原菌のみを除くこと","菌数を半減させること","芽胞のみを残すこと","すべての微生物を死滅・除去すること","表面を洗浄すること"]},{"id":"q73","subject":"滅菌・消毒","type":"mc","q":"乾熱滅菌の一般的条件はどれか。","a":"2","exp":"ガラス器具などに用い160〜180℃で処理する。","choices":["100℃・5分","160〜180℃・30〜60分","75℃・10分","60℃・30分","121℃・20分"]},{"id":"q74","subject":"化学療法","type":"mc","q":"MRSAの検出に用いる代表的な指標薬はどれか。","a":"2","exp":"セフォキシチン(CFX)はmecA発現の指標として届出基準にも採用される。","choices":["エリスロマイシン","セフォキシチン","リファンピシン","ゲンタマイシン","バンコマイシン"]},{"id":"q75","subject":"培養と培地","type":"mc","q":"選択培地の目的として正しいのはどれか。","a":"1","exp":"選択培地は阻害剤等で目的菌を選択的に分離する。","choices":["目的菌以外の発育を抑え目的菌を選択的に培養する","菌を染色する","pHを一定に保つだけ","全ての菌を均等に発育させる","菌数を測定する"]},{"id":"q76","subject":"形態と構造","type":"mc","q":"細菌の70Sリボソームを構成するサブユニットはどれか。","a":"5","exp":"原核生物の70Sは30S+50S。真核生物は40S+60Sで80S。","choices":["40Sと60S","40Sと50S","30Sと60S","20Sと50S","30Sと50S"]},{"id":"q77","subject":"形態と構造","type":"mc","q":"細菌の鞭毛の配置で「単毛」を表すのはどれか。","a":"1","exp":"単毛(monotrichous)は一端に1本の鞭毛をもつ。","choices":["菌体の一端に1本","鞭毛をもたない","全周に多数","両端に1本ずつ","束状に複数"]},{"id":"q78","subject":"化学療法","type":"mc","q":"バンコマイシン耐性腸球菌を表す略語はどれか。","a":"1","exp":"VRE=Vancomycin-Resistant Enterococci。","choices":["VRE","MDRP","CRE","MRSA","ESBL"]},{"id":"q79","subject":"染色","type":"mc","q":"結核菌の染色に用いられる代表的な染色法はどれか。","a":"3","exp":"結核菌は抗酸性をもちチール・ネルゼン染色で赤く染まる。","choices":["墨汁染色","鏡検不可","抗酸菌染色(チール・ネルゼン法)","グラム染色のみ","ギムザ染色"]},{"id":"q80","subject":"化学療法","type":"mc","q":"メタロβ-ラクタマーゼ(MBL)の阻害に用いられるのはどれか。","a":"3","exp":"MBLは金属酵素のため金属キレート剤(EDTA・ジピコリン酸)で阻害される。","choices":["バンコマイシン","ボロン酸","ジピコリン酸(EDTA等の金属キレート)","クラブラン酸","セフォキシチン"]},{"id":"q81","subject":"形態と構造","type":"mc","q":"細菌のタンパク質合成の場はどれか。","a":"4","exp":"リボソーム(70S)でタンパク質が合成される。","choices":["莢膜","鞭毛","核様体","リボソーム","プラスミド"]},{"id":"q82","subject":"化学療法","type":"mc","q":"MICの説明として正しいのはどれか。","a":"1","exp":"MIC=最小発育阻止濃度。値が低いほど感受性が高い傾向。","choices":["菌の発育を阻止する最小の薬剤濃度","菌の最大増殖速度","薬剤の半減期","阻止円の直径","菌を死滅させる最大濃度"]},{"id":"q83","subject":"病原性","type":"mc","q":"飛沫核として長時間空気中を漂い伝播する感染経路はどれか。","a":"3","exp":"空気感染(飛沫核感染)は結核・麻疹・水痘などでみられる。","choices":["接触感染","媒介物感染","空気感染","飛沫感染","経口感染"]},{"id":"q84","subject":"形態と構造","type":"mc","q":"細菌の構造について誤っているのはどれか。","a":"2","exp":"真菌は核膜をもつ真核生物である。","choices":["細胞壁の主成分はペプチドグリカン","真菌は原核生物である","細菌は核膜をもたない","芽胞は環境抵抗性が高い","プラスミドは染色体外DNAである"]},{"id":"q85","subject":"形態と構造","type":"mc","q":"グラム陽性菌が紫色に染まる主な理由はどれか。","a":"4","exp":"厚いペプチドグリカン層が色素複合体を保持し脱色されにくい。","choices":["鞭毛をもつ","莢膜を欠く","外膜のLPSをもつ","厚いペプチドグリカン層をもつ","芽胞を形成する"]},{"id":"q86","subject":"染色","type":"mc","q":"グラム染色で媒染剤として用いるのはどれか。","a":"2","exp":"ルゴール液(ヨウ素)が色素と複合体を形成し染色を安定化させる。","choices":["マラカイトグリーン","ルゴール液","クリスタルバイオレット","石炭酸フクシン","サフラニン"]},{"id":"q87","subject":"病原性","type":"mc","q":"内毒素(エンドトキシン)の説明として正しいのはどれか。","a":"5","exp":"内毒素はグラム陰性菌細胞壁のLPSで耐熱性が高い。","choices":["抗毒素で容易に中和される","易熱性である","菌が分泌するタンパク質","グラム陽性菌に特有","グラム陰性菌細胞壁のLPS"]},{"id":"q88","subject":"化学療法","type":"mc","q":"キノロン系抗菌薬の主な作用点はどれか。","a":"3","exp":"キノロンはDNAジャイレース等を阻害しDNA複製を妨げる。","choices":["葉酸合成酵素のみ","30Sリボソーム","DNAジャイレース/トポイソメラーゼ","細胞膜","細胞壁"]},{"id":"q89","subject":"化学療法","type":"mc","q":"薬剤感受性試験のディスク拡散法で測定する指標はどれか。","a":"1","exp":"ディスク周囲の阻止円直径をmm単位で測定し判定基準と照合する。","choices":["阻止円の直径","コロニーの色","菌液の濁度のみ","集落数","培地のpH"]},{"id":"q90","subject":"染色","type":"mc","q":"グラム染色について誤っているのはどれか。","a":"4","exp":"陰性菌は脱色後サフラニンで赤(ピンク)に染まる。","choices":["ルゴール液は媒染剤である","陽性菌は紫色に染まる","サフラニンは後染色に用いる","陰性菌は紫色に染まる","最初にクリスタルバイオレットで染める"]},{"id":"q91","subject":"培養と培地","type":"mc","q":"細菌の酸素要求性について誤っているのはどれか。","a":"1","exp":"結核菌は偏性好気性菌である。","choices":["結核菌は偏性嫌気性菌である","クロストリジウムは偏性嫌気性菌である","大腸菌は通性嫌気性菌である","カンピロバクターは微好気性菌である","緑膿菌は偏性好気性菌である"]},{"id":"q92","subject":"滅菌・消毒","type":"mc","q":"滅菌法として芽胞も死滅させられるものを2つ選べ。","a":"1,3","exp":"オートクレーブとEOGガスは芽胞も死滅させる。煮沸・エタノール・UVは芽胞に不十分。","choices":["酸化エチレンガス滅菌","紫外線照射のみ","高圧蒸気滅菌","煮沸消毒(100℃数分)","消毒用エタノール清拭"]},{"id":"q93","subject":"病原性","type":"mc","q":"感染経路について誤っているのはどれか。","a":"3","exp":"垂直感染は母から子(経胎盤・産道・母乳)への伝播である。","choices":["飛沫感染は咳・くしゃみで伝播する","接触感染は直接・間接接触で起こる","垂直感染とはヒトからヒトへ水平に広がることである","経口感染は汚染された食品等で起こる","空気感染は飛沫核を介する"]},{"id":"q94","subject":"滅菌・消毒","type":"mc","q":"熱に弱い血清や培地の除菌に用いる方法はどれか。","a":"1","exp":"メンブランフィルターで加熱できない液体を除菌する。","choices":["濾過滅菌","火炎滅菌","乾熱滅菌","高圧蒸気滅菌","煮沸消毒"]},{"id":"q95","subject":"培養と培地","type":"mc","q":"ディスク拡散法に標準的に用いる培地はどれか。","a":"2","exp":"ディスク拡散法(Kirby-Bauer法/CLSI準拠)ではミューラー・ヒントン寒天を用いる。","choices":["BTB乳糖加寒天","ミューラー・ヒントン寒天培地","マッコンキー寒天培地","TCBS寒天培地","SS寒天培地"]},{"id":"q96","subject":"化学療法","type":"mc","q":"MICを測定できる方法を2つ選べ。","a":"2,3","exp":"微量液体希釈法とE-testでMICを測定できる。通常のディスク拡散法は阻止円径で判定。","choices":["カタラーゼ試験","微量液体希釈法","E-test(濃度勾配法)","通常のディスク拡散法","グラム染色"]},{"id":"q97","subject":"培養と培地","type":"mc","q":"細菌の同定で糖分解能を調べる目的はどれか。","a":"5","exp":"糖分解パターンは生化学的性状として菌種鑑別に用いる。","choices":["薬剤感受性の判定","運動性の確認","菌量の測定","染色性の確認","菌種の鑑別"]},{"id":"q98","subject":"化学療法","type":"mc","q":"ESBL産生菌に関して正しいものを2つ選べ。","a":"3,5","exp":"ESBLはクラブラン酸で阻害され、ペニシリン・セファロスポリンを分解する。","choices":["金属キレート剤で阻害される","グラム陽性球菌が主体","クラブラン酸で阻害される","芽胞を形成する","ペニシリン系・セファロスポリン系を分解する"]},{"id":"q99","subject":"病原性","type":"mc","q":"常在細菌叢の役割として正しいのはどれか。","a":"2","exp":"常在細菌叢は通常無害で感染防御に寄与する。","choices":["宿主に栄養を与えない","病原体の定着を妨げ感染防御に寄与する","必ず疾患を引き起こす","無菌部位に存在する","すべて病原性をもつ"]},{"id":"q100","subject":"培養と培地","type":"mc","q":"カタラーゼ試験でブドウ球菌とレンサ球菌を鑑別する根拠はどれか。","a":"5","exp":"カタラーゼ陽性=ブドウ球菌、陰性=レンサ球菌。","choices":["レンサ球菌が陽性","両者とも陽性","判別できない","両者とも陰性","ブドウ球菌が陽性・レンサ球菌が陰性"]},{"id":"q101","subject":"形態と構造","type":"ox","q":"細菌は核膜をもたない原核生物である。","a":"○","exp":"核膜に包まれた核をもたない。"},{"id":"q102","subject":"形態と構造","type":"ox","q":"真菌は原核生物である。","a":"×","exp":"真菌は核膜をもつ真核生物である。"},{"id":"q103","subject":"形態と構造","type":"ox","q":"ウイルスは生きた細胞内でのみ増殖できる。","a":"○","exp":"偏性細胞内寄生体で自己増殖能をもたない。"},{"id":"q104","subject":"形態と構造","type":"ox","q":"ウイルスは細胞構造をもち単独で増殖できる。","a":"×","exp":"ウイルスは細胞構造をもたず宿主細胞が必要。"},{"id":"q105","subject":"形態と構造","type":"ox","q":"細菌の大きさはおよそ1μm前後である。","a":"○","exp":"μm単位で表される。"},{"id":"q106","subject":"形態と構造","type":"ox","q":"ウイルスは一般に細菌より大きい。","a":"×","exp":"ウイルスは数十〜数百nmで細菌より小さい。"},{"id":"q107","subject":"染色","type":"ox","q":"グラム陽性菌はグラム染色で紫色に染まる。","a":"○","exp":"厚いペプチドグリカン層が色素を保持する。"},{"id":"q108","subject":"染色","type":"ox","q":"グラム陰性菌はグラム染色で赤(ピンク)色に染まる。","a":"○","exp":"脱色後サフラニンで対比染色される。"},{"id":"q109","subject":"染色","type":"ox","q":"グラム染色で最初に用いるのはサフラニンである。","a":"×","exp":"最初はクリスタルバイオレット。"},{"id":"q110","subject":"染色","type":"ox","q":"ルゴール液はグラム染色の媒染剤である。","a":"○","exp":"ヨウ素が色素と複合体を形成する。"},{"id":"q111","subject":"形態と構造","type":"ox","q":"大腸菌はグラム陰性桿菌である。","a":"○","exp":"代表的なグラム陰性桿菌。"},{"id":"q112","subject":"形態と構造","type":"ox","q":"黄色ブドウ球菌はグラム陽性球菌である。","a":"○","exp":"房状に配列するグラム陽性球菌。"},{"id":"q113","subject":"形態と構造","type":"ox","q":"細菌の細胞壁の主成分はペプチドグリカンである。","a":"○","exp":"ムレインともよばれる。"},{"id":"q114","subject":"形態と構造","type":"ox","q":"グラム陰性菌の外膜にはリポ多糖(LPS)が存在する。","a":"○","exp":"LPSは内毒素として作用する。"},{"id":"q115","subject":"形態と構造","type":"ox","q":"タイコ酸はグラム陰性菌に特徴的な成分である。","a":"×","exp":"タイコ酸はグラム陽性菌に特徴的。"},{"id":"q116","subject":"形態と構造","type":"ox","q":"真菌の細胞壁はキチンやβ-グルカンを主成分とする。","a":"○","exp":"細菌のペプチドグリカンと異なる。"},{"id":"q117","subject":"滅菌・消毒","type":"ox","q":"芽胞は熱や乾燥に対して強い抵抗性をもつ。","a":"○","exp":"通常の煮沸では死滅しにくい。"},{"id":"q118","subject":"形態と構造","type":"ox","q":"芽胞を形成する代表的菌属にバチルス属がある。","a":"○","exp":"ClostridiumやBacillusが形成。"},{"id":"q119","subject":"病原性","type":"ox","q":"莢膜は貪食抵抗性(病原性)に関与する。","a":"○","exp":"食菌作用への抵抗を与える。"},{"id":"q120","subject":"形態と構造","type":"ox","q":"鞭毛は細菌の運動器官である。","a":"○","exp":"配置は菌鑑別にも用いる。"},{"id":"q121","subject":"形態と構造","type":"ox","q":"線毛は細菌の付着に関与する。","a":"○","exp":"性線毛は接合に関与する。"},{"id":"q122","subject":"形態と構造","type":"ox","q":"プラスミドは染色体外の環状DNAである。","a":"○","exp":"薬剤耐性遺伝子を運ぶことがある。"},{"id":"q123","subject":"化学療法","type":"ox","q":"プラスミドは薬剤耐性の伝達に関与することがある。","a":"○","exp":"接合を介して耐性遺伝子を伝える。"},{"id":"q124","subject":"形態と構造","type":"ox","q":"細菌のリボソームは80Sである。","a":"×","exp":"原核生物は70S(30S+50S)。80Sは真核生物。"},{"id":"q125","subject":"培養と培地","type":"ox","q":"世代時間とは細菌が2倍に増えるのに要する時間である。","a":"○","exp":"倍加時間ともいう。"},{"id":"q126","subject":"培養と培地","type":"ox","q":"増殖曲線の誘導期では菌数が急激に増加する。","a":"×","exp":"誘導期は適応の時期で増加はわずか。"},{"id":"q127","subject":"培養と培地","type":"ox","q":"対数増殖期では菌が指数関数的に増殖する。","a":"○","exp":"最も活発に分裂する時期。"},{"id":"q128","subject":"培養と培地","type":"ox","q":"定常期では生菌数と死菌数がほぼ釣り合う。","a":"○","exp":"栄養枯渇等で増殖と死滅が均衡する。"},{"id":"q129","subject":"培養と培地","type":"ox","q":"結核菌は通性嫌気性菌である。","a":"×","exp":"結核菌は偏性好気性菌。"},{"id":"q130","subject":"培養と培地","type":"ox","q":"緑膿菌は偏性好気性菌である。","a":"○","exp":"酸素を必要とする。"},{"id":"q131","subject":"培養と培地","type":"ox","q":"通性嫌気性菌は酸素の有無にかかわらず増殖できる。","a":"○","exp":"例:大腸菌。"},{"id":"q132","subject":"培養と培地","type":"ox","q":"偏性嫌気性菌は酸素存在下でよく増殖する。","a":"×","exp":"酸素により増殖が阻害される。"},{"id":"q133","subject":"培養と培地","type":"ox","q":"カンピロバクターは微好気性菌である。","a":"○","exp":"低O₂環境を好む。"},{"id":"q134","subject":"培養と培地","type":"ox","q":"多くの病原細菌の至適発育温度は約37℃である。","a":"○","exp":"ヒト病原菌の多くは中温菌。"},{"id":"q135","subject":"培養と培地","type":"ox","q":"多くの細菌の至適発育pHは中性付近である。","a":"○","exp":"pH6〜8前後。"},{"id":"q136","subject":"滅菌・消毒","type":"ox","q":"滅菌とはすべての微生物を死滅・除去することである。","a":"○","exp":"芽胞を含む全微生物が対象。"},{"id":"q137","subject":"滅菌・消毒","type":"ox","q":"消毒はすべての微生物を完全に死滅させることである。","a":"×","exp":"病原微生物を害のない程度まで減らすこと。"},{"id":"q138","subject":"滅菌・消毒","type":"ox","q":"高圧蒸気滅菌の標準条件は121℃・15〜20分である。","a":"○","exp":"芽胞も死滅させる。"},{"id":"q139","subject":"滅菌・消毒","type":"ox","q":"乾熱滅菌は60℃・10分で行うのが一般的である。","a":"×","exp":"160〜180℃・30〜60分が一般的。"},{"id":"q140","subject":"滅菌・消毒","type":"ox","q":"濾過滅菌は加熱に弱い液体の除菌に用いる。","a":"○","exp":"メンブランフィルターを用いる。"},{"id":"q141","subject":"滅菌・消毒","type":"ox","q":"酸化エチレンガス滅菌は芽胞にも有効である。","a":"○","exp":"熱に弱い器材に用いる。"},{"id":"q142","subject":"滅菌・消毒","type":"ox","q":"消毒用エタノールは芽胞に対して高い効果をもつ。","a":"×","exp":"芽胞には効果が乏しい。"},{"id":"q143","subject":"滅菌・消毒","type":"ox","q":"エタノールは約70%付近で最も殺菌力が高い。","a":"○","exp":"高濃度すぎると効果が低下する。"},{"id":"q144","subject":"滅菌・消毒","type":"ox","q":"火炎滅菌は白金耳の滅菌に用いられる。","a":"○","exp":"直接炎で焼く確実な方法。"},{"id":"q145","subject":"滅菌・消毒","type":"ox","q":"紫外線は芽胞を含むあらゆる微生物を確実に滅菌できる。","a":"×","exp":"UVは表面殺菌で芽胞・遮蔽部には不十分。"},{"id":"q146","subject":"滅菌・消毒","type":"ox","q":"グルタラールは芽胞にも有効な高水準消毒薬である。","a":"○","exp":"内視鏡等の消毒に用いる。"},{"id":"q147","subject":"病原性","type":"ox","q":"感染が成立しても症状を示さないことを不顕性感染という。","a":"○","exp":"症状が現れない感染。"},{"id":"q148","subject":"病原性","type":"ox","q":"日和見感染は免疫が低下した宿主で起こりやすい。","a":"○","exp":"弱毒微生物による感染。"},{"id":"q149","subject":"病原性","type":"ox","q":"外毒素は主にタンパク質性で一般に易熱性である。","a":"○","exp":"抗原性が高いものが多い。"},{"id":"q150","subject":"病原性","type":"ox","q":"内毒素はグラム陽性菌に特有の成分である。","a":"×","exp":"内毒素はグラム陰性菌のLPS。"},{"id":"q151","subject":"病原性","type":"ox","q":"内毒素は外毒素に比べ一般に耐熱性が高い。","a":"○","exp":"LPSは熱に安定なものが多い。"},{"id":"q152","subject":"病原性","type":"ox","q":"院内感染は医療行為や入院に関連して起こる感染である。","a":"○","exp":"医療関連感染(HAI)。"},{"id":"q153","subject":"病原性","type":"ox","q":"垂直感染は母体から胎児・新生児へ伝播する感染である。","a":"○","exp":"経胎盤・産道・母乳を介する。"},{"id":"q154","subject":"病原性","type":"ox","q":"空気感染は飛沫核を介して伝播する。","a":"○","exp":"結核・麻疹・水痘など。"},{"id":"q155","subject":"病原性","type":"ox","q":"飛沫感染と空気感染は同じ意味である。","a":"×","exp":"飛沫は大きく短距離、飛沫核は長時間浮遊する。"},{"id":"q156","subject":"病原性","type":"ox","q":"常在細菌叢は感染防御に寄与することがある。","a":"○","exp":"病原体の定着を妨げる。"},{"id":"q157","subject":"培養と培地","type":"ox","q":"ウイルスは普通寒天培地で単独培養できる。","a":"×","exp":"生きた細胞が必要で人工培地では増えない。"},{"id":"q158","subject":"培養と培地","type":"ox","q":"細菌は人工培地で増殖させることができる。","a":"○","exp":"栄養・水分・適温があれば増殖する。"},{"id":"q159","subject":"染色","type":"ox","q":"グラム染色は菌の形態と染色性を迅速に把握できる。","a":"○","exp":"感染症診断の基本検査。"},{"id":"q160","subject":"化学療法","type":"ox","q":"薬剤感受性試験のディスク拡散法では阻止円の直径を測定する。","a":"○","exp":"mm単位で測定し判定基準と照合する。"},{"id":"q161","subject":"化学療法","type":"ox","q":"ディスク拡散法ではミューラー・ヒントン寒天培地を用いる。","a":"○","exp":"Kirby-Bauer法/CLSI準拠の標準培地。"},{"id":"q162","subject":"化学療法","type":"ox","q":"阻止円が大きいほどその薬剤への感受性は高い。","a":"○","exp":"薬剤がよく効くことを示す。"},{"id":"q163","subject":"化学療法","type":"ox","q":"阻止円が小さいほど感受性が高いと判定する。","a":"×","exp":"小さいほど耐性が強い。"},{"id":"q164","subject":"化学療法","type":"ox","q":"薬剤感受性のSは耐性(Resistant)を表す。","a":"×","exp":"Sは感性(Susceptible)。RがResistant。"},{"id":"q165","subject":"化学療法","type":"ox","q":"薬剤感受性の判定はS・I・Rの3区分で行う。","a":"○","exp":"感性・中間・耐性の3区分。"},{"id":"q166","subject":"化学療法","type":"ox","q":"MICは最小発育阻止濃度のことである。","a":"○","exp":"菌の発育を阻止する最小濃度。"},{"id":"q167","subject":"化学療法","type":"ox","q":"MICは微量液体希釈法で測定できる。","a":"○","exp":"希釈系列に菌を接種し判定する。"},{"id":"q168","subject":"化学療法","type":"ox","q":"MICの値が低いほど一般に感受性が高い。","a":"○","exp":"低濃度で発育が止まる=よく効く。"},{"id":"q169","subject":"化学療法","type":"ox","q":"E-testは濃度勾配ストリップでMICを測定する方法である。","a":"○","exp":"楕円阻止円との接点がMIC。"},{"id":"q170","subject":"化学療法","type":"ox","q":"MRSAの耐性にはmecA遺伝子が関与する。","a":"○","exp":"PBP2'(PBP2a)によりβ-ラクタムが効きにくい。"},{"id":"q171","subject":"化学療法","type":"ox","q":"MRSAの検出指標薬としてセフォキシチンが用いられる。","a":"○","exp":"mecA発現の指標。届出基準にも採用。"},{"id":"q172","subject":"化学療法","type":"ox","q":"MRSAの耐性はvanA遺伝子による。","a":"×","exp":"vanAはVREの耐性遺伝子。MRSAはmecA。"},{"id":"q173","subject":"化学療法","type":"ox","q":"VREはバンコマイシン耐性腸球菌である。","a":"○","exp":"Vancomycin-Resistant Enterococci。"},{"id":"q174","subject":"化学療法","type":"ox","q":"ESBL産生菌はクラブラン酸で阻害される。","a":"○","exp":"阻止円が5mm以上拡大すれば陽性。"},{"id":"q175","subject":"化学療法","type":"ox","q":"ESBLはペニシリン系・セファロスポリン系を分解する酵素である。","a":"○","exp":"基質拡張型β-ラクタマーゼ。"},{"id":"q176","subject":"化学療法","type":"ox","q":"メタロβ-ラクタマーゼ(MBL)は金属キレート剤で阻害される。","a":"○","exp":"EDTAやジピコリン酸で阻害される。"},{"id":"q177","subject":"化学療法","type":"ox","q":"CREはカルバペネムに耐性を示す腸内細菌目細菌である。","a":"○","exp":"Carbapenem-Resistant Enterobacterales。"},{"id":"q178","subject":"化学療法","type":"ox","q":"薬剤耐性遺伝子は接合によるプラスミド伝達で広がることがある。","a":"○","exp":"菌から菌へ耐性が伝播する。"},{"id":"q179","subject":"化学療法","type":"ox","q":"β-ラクタム系抗菌薬は細胞壁合成を阻害する。","a":"○","exp":"PBPに結合して作用する。"},{"id":"q180","subject":"化学療法","type":"ox","q":"バンコマイシンはタンパク質合成を阻害する。","a":"×","exp":"バンコマイシンは細胞壁合成を阻害する。"},{"id":"q181","subject":"化学療法","type":"ox","q":"アミノグリコシド系は30Sリボソームに作用しタンパク質合成を阻害する。","a":"○","exp":"代表薬にゲンタマイシン。"},{"id":"q182","subject":"化学療法","type":"ox","q":"キノロン系はDNAジャイレースを阻害する。","a":"○","exp":"DNA複製を妨げる。"},{"id":"q183","subject":"培養と培地","type":"ox","q":"カタラーゼ試験でブドウ球菌は陽性、レンサ球菌は陰性となる。","a":"○","exp":"両者の鑑別に用いる。"},{"id":"q184","subject":"培養と培地","type":"ox","q":"緑膿菌はオキシダーゼ試験で陰性である。","a":"×","exp":"緑膿菌はオキシダーゼ陽性。"},{"id":"q185","subject":"培養と培地","type":"ox","q":"血液寒天培地のβ溶血は集落周囲が透明になる完全溶血である。","a":"○","exp":"赤血球を完全に溶解する。"},{"id":"q186","subject":"培養と培地","type":"ox","q":"選択培地は目的菌以外の発育を抑えて目的菌を分離する培地である。","a":"○","exp":"阻害剤等を含む。"},{"id":"q187","subject":"培養と培地","type":"ox","q":"嫌気性菌は通常の好気環境で容易に培養できる。","a":"×","exp":"嫌気ジャー等の無酸素環境が必要。"},{"id":"q188","subject":"病原性","type":"ox","q":"血液培養は本来無菌の血液中の起因菌を検出する検査である。","a":"○","exp":"菌血症・敗血症の診断に用いる。"},{"id":"q189","subject":"病原性","type":"ox","q":"リムルス試験は内毒素(エンドトキシン)の検出に用いる。","a":"○","exp":"カブトガニ血球抽出物を利用する。"},{"id":"q190","subject":"培養と培地","type":"ox","q":"生菌数の単位としてCFU(コロニー形成単位)が用いられる。","a":"○","exp":"colony forming unit。"},{"id":"q191","subject":"染色","type":"ox","q":"抗酸菌染色(チール・ネルゼン法)で結核菌は赤く染まる。","a":"○","exp":"抗酸性をもつため。"},{"id":"q192","subject":"染色","type":"ox","q":"莢膜の観察には墨汁染色が用いられる。","a":"○","exp":"背景を黒くして莢膜を抜いて観察する。"},{"id":"q193","subject":"形態と構造","type":"ox","q":"ウイルスはDNAとRNAの両方を遺伝物質としてもつ。","a":"×","exp":"いずれか一方をもつ。"},{"id":"q194","subject":"滅菌・消毒","type":"ox","q":"速乾性手指消毒薬の主成分はアルコールである。","a":"○","exp":"擦式アルコール製剤が広く用いられる。"},{"id":"q195","subject":"滅菌・消毒","type":"ox","q":"逆性石けん(第四級アンモニウム塩)は芽胞に強い効果をもつ。","a":"×","exp":"一般細菌には有効だが芽胞には効果が乏しい。"},{"id":"q196","subject":"化学療法","type":"ox","q":"Sは感性、Iは中間、Rは耐性を表す。","a":"○","exp":"薬剤感受性判定の3区分。"},{"id":"q197","subject":"化学療法","type":"ox","q":"ディスク拡散法はMIC法に比べ簡便で薬剤選択も容易である。","a":"○","exp":"ランニングコストも比較的低い。"},{"id":"q198","subject":"培養と培地","type":"ox","q":"細菌の同定では糖分解能などの生化学的性状を利用する。","a":"○","exp":"菌種鑑別に用いる。"},{"id":"q199","subject":"培養と培地","type":"ox","q":"普通寒天培地上の肉眼的な菌の集合体を集落(コロニー)という。","a":"○","exp":"単一菌由来の集合体。"},{"id":"q200","subject":"培養と培地","type":"ox","q":"一般細菌は37℃・約18〜24時間培養で肉眼的コロニーを形成する。","a":"○","exp":"培養時間の目安。"},{"id":"q201","subject":"培養と培地","type":"mc","q":"薬剤感受性試験（ディスク拡散法）に用いる培地はどれか。","a":"4","exp":"薬剤感受性試験用の標準培地。","choices":["TCBS寒天培地","小川培地","SS寒天培地","ミューラー・ヒントン培地","サブロー寒天培地"]},{"id":"q202","subject":"培養と培地","type":"mc","q":"ヘモフィルス属の分離に用いる培地はどれか。","a":"5","exp":"加熱処理で易熱性発育阻害成分を除き発育を可能にする。","choices":["マンニット食塩寒天培地","小川培地","マッコンキー寒天培地","TCBS寒天培地","チョコレート寒天培地"]},{"id":"q203","subject":"培養と培地","type":"mc","q":"チョコレート寒天培地のV因子に相当するのはどれか。","a":"2","exp":"X因子＝ヘミン、V因子＝NAD。","choices":["マラカイト緑","NAD","胆汁酸塩","クロラムフェニコール","ヘミン"]},{"id":"q204","subject":"培養と培地","type":"mc","q":"TSI培地の判定について誤っているのはどれか。","a":"3","exp":"ブドウ糖のみ分解菌は斜面部が赤(変化なし)、高層部のみ黄変する。","choices":["乳糖・白糖分解菌は斜面部が黄変する","高層部黄変はブドウ糖分解を示す","ブドウ糖のみ分解する菌は斜面部が黄変する","ガス産生菌は培地に亀裂を生じる","硫化水素産生菌は黒変する"]},{"id":"q205","subject":"培養と培地","type":"mc","q":"増菌培地に分類されるものを2つ選べ。","a":"1,5","exp":"セレナイト培地・アルカリペプトン水は増菌培地。","choices":["アルカリペプトン水","サブロー寒天培地","SS寒天培地","小川培地","セレナイト培地"]},{"id":"q206","subject":"培養と培地","type":"mc","q":"SIM培地で判定できない性状はどれか。","a":"2","exp":"SIMは硫化水素・インドール・運動性を判定する。クエン酸はシモンズ培地。","choices":["インドール産生","クエン酸塩利用能","硫化水素産生","（IPA反応）","運動性"]},{"id":"q207","subject":"培養と培地","type":"mc","q":"ジフテリア菌の分離に用い、寒天でなく血清で固化する培地はどれか。","a":"1","exp":"異染小体の形成がよい。","choices":["レフレル培地","B-CYE寒天培地","NAC寒天培地","小川培地","TCBS寒天培地"]},{"id":"q208","subject":"培養と培地","type":"mc","q":"血液寒天培地で集落周囲が透明になる完全溶血はどれか。","a":"1","exp":"β溶血は赤血球を完全に溶解する。","choices":["β溶血","非溶血","二重溶血","α溶血","γ溶血"]},{"id":"q209","subject":"培養と培地","type":"mc","q":"培地の窒素源・栄養源となる材料を2つ選べ。","a":"2,4","exp":"ペプトン(窒素源)・肉エキス(栄養源)。寒天は固化剤、水は希釈用。","choices":["寒天","肉エキス","蒸留水","ペプトン","ブロムチモールブルー"]},{"id":"q210","subject":"培養と培地","type":"mc","q":"確認培地（生化学的性状試験）に用いるものを2つ選べ。","a":"1,2","exp":"TSI・SIMは確認培地。糖分解や酵素産生・運動性を確認する。","choices":["SIM培地","TSI培地","小川培地","血液寒天培地","TCBS寒天培地"]},{"id":"q211","subject":"培養と培地","type":"mc","q":"選択培地と選択剤の組合せについて誤っているのはどれか。","a":"4","exp":"マンニット食塩寒天の選択剤は7.5%塩化ナトリウム。マラカイト緑は小川培地。","choices":["TCBS — 胆汁・コール酸ナトリウム","NAC寒天培地 — ナリジクス酸・セトリマイド","小川培地 — マラカイト緑","マンニット食塩寒天培地 — マラカイト緑","スキロー — バンコマイシン等"]},{"id":"q212","subject":"培養と培地","type":"mc","q":"真菌の分離・形態観察に用いるpH5.6の培地はどれか。","a":"1","exp":"選択剤としてクロラムフェニコールを加えることが多い。","choices":["サブローデキストロース寒天培地","SS寒天培地","BTB乳糖加寒天培地","TCBS寒天培地","小川培地"]},{"id":"q213","subject":"培養と培地","type":"mc","q":"非選択培地に分類されるものを2つ選べ。","a":"1,4","exp":"血液寒天・チョコレート寒天は非選択培地。他は選択培地。","choices":["チョコレート寒天培地","SS寒天培地","TCBS寒天培地","血液寒天培地","マンニット食塩寒天培地"]},{"id":"q214","subject":"培養と培地","type":"mc","q":"ブドウ球菌の選択分離に用いる培地はどれか。","a":"1","exp":"7.5%食塩により耐塩性のブドウ球菌を選択する。","choices":["マンニット食塩寒天培地","マッコンキー寒天培地","TCBS寒天培地","小川培地","B-CYE寒天培地"]},{"id":"q215","subject":"培養と培地","type":"mc","q":"各種培地と対象菌の組合せについて誤っているのはどれか。","a":"2","exp":"TCBS寒天培地はビブリオの選択培地。ブドウ球菌はマンニット食塩寒天。","choices":["小川培地 — 抗酸菌","TCBS寒天培地 — ブドウ球菌","SS寒天培地 — サルモネラ・赤痢菌","チョコレート寒天培地 — ヘモフィルス","NAC寒天培地 — 緑膿菌"]},{"id":"q216","subject":"培養と培地","type":"mc","q":"BTB乳糖加寒天培地で乳糖分解菌のコロニーが示す色調はどれか。","a":"1","exp":"乳糖分解で生じた酸によりBTBが黄色を呈する。","choices":["黄色（酸性色調）","無色","黒色","赤色","青色"]},{"id":"q217","subject":"培養と培地","type":"mc","q":"緑膿菌の選択分離に用いる培地はどれか。","a":"1","exp":"色素産生が良好。選択剤はナリジクス酸・セトリマイド。","choices":["NAC寒天培地","チョコレート寒天培地","小川培地","SS寒天培地","サブロー寒天培地"]},{"id":"q218","subject":"培養と培地","type":"mc","q":"培地を固形化するために加える成分はどれか。","a":"2","exp":"寒天はテングサ属海草由来で固形化に用いる。","choices":["ペプトン","寒天","ブドウ糖","塩化ナトリウム","肉エキス"]},{"id":"q219","subject":"培養と培地","type":"mc","q":"ペプトンが培地で主に供給する栄養素はどれか。","a":"3","exp":"ペプトンはアミノ酸・ポリペプチドを含み主に窒素源。","choices":["無機塩類のみ","ビタミンのみ","窒素源","水分","炭素源のみ"]},{"id":"q220","subject":"培養と培地","type":"mc","q":"カンピロバクターの分離に用い微好気環境で培養する培地はどれか。","a":"2","exp":"微好気環境で培養する選択培地。","choices":["小川培地","スキロー寒天培地","マッコンキー寒天培地","TCBS寒天培地","PPLO培地"]},{"id":"q221","subject":"培養と培地","type":"mc","q":"TSI培地で硫化水素産生菌が示すコロニー部の変化はどれか。","a":"3","exp":"硫化水素と硫酸第一鉄が反応し硫化鉄(黒色)を生じる。","choices":["無変化","青変","黒変","赤変","黄変"]},{"id":"q222","subject":"培養と培地","type":"mc","q":"レジオネラ属の分離に用いる培地はどれか。","a":"2","exp":"L-システイン・鉄・酵母エキスを含み活性炭で阻害物質を除く。","choices":["マンニット食塩寒天培地","B-CYEα寒天培地","SS寒天培地","TCBS寒天培地","小川培地"]},{"id":"q223","subject":"培養と培地","type":"mc","q":"固形（平板寒天）培地の一般的な寒天濃度はどれか。","a":"4","exp":"液体0%・半流動0.3〜0.5%・固形1.5%。","choices":["5%以上","0.3〜0.5%","0.05%","約1.5%","0%"]},{"id":"q224","subject":"培養と培地","type":"mc","q":"培地の形状と寒天濃度の組合せについて誤っているのはどれか。","a":"2","exp":"固形培地の寒天濃度は約1.5%である。","choices":["固形培地は約1.5%","固形培地の寒天濃度は約0.3%である","半流動培地は0.3〜0.5%","液体培地の寒天濃度は0%","半流動は運動性試験に使う"]},{"id":"q225","subject":"培養と培地","type":"mc","q":"増菌（増菌培地）の主な目的はどれか。","a":"1","exp":"検体を直接接種し目的菌を増やす。","choices":["目的菌を増やし検出感度を上げる","菌を死滅させる","純粋分離だけを行う","運動性を見る","薬剤感受性を測る"]},{"id":"q226","subject":"培養と培地","type":"mc","q":"シモンズ・クエン酸塩培地で陽性のとき斜面部が呈する色はどれか。","a":"4","exp":"アルカリ化でBTBが青色を呈する。","choices":["黄色","黒色","無色","青色","赤色"]},{"id":"q227","subject":"培養と培地","type":"mc","q":"サルモネラ・赤痢菌の選択分離に用いる培地はどれか。","a":"2","exp":"SS=Salmonella Shigella用の選択分離培地。","choices":["TCBS寒天培地","SS寒天培地","小川培地","マンニット食塩寒天培地","チョコレート寒天培地"]},{"id":"q228","subject":"培養と培地","type":"mc","q":"ビブリオの選択分離に用いるpH8.8の培地はどれか。","a":"1","exp":"好塩性・アルカリ発育性を利用する。","choices":["TCBS寒天培地","SS寒天培地","NAC寒天培地","DHL寒天培地","マッコンキー寒天培地"]},{"id":"q229","subject":"培養と培地","type":"mc","q":"抗酸菌（Mycobacterium）の分離に用いる卵主成分の培地はどれか。","a":"1","exp":"選択剤はマラカイト緑。卵蛋白凝固で固化・殺菌する。","choices":["小川培地","サブロー寒天培地","チョコレート寒天培地","TCBS寒天培地","マッコンキー寒天培地"]},{"id":"q230","subject":"培養と培地","type":"mc","q":"半流動培地の主な用途はどれか。","a":"4","exp":"半流動培地(0.3〜0.5%)は運動性確認や保存に用いる。","choices":["純粋分離のみ","糖分解の発色","薬剤感受性試験","運動性試験・菌株保存","溶血性の判定"]},{"id":"q231","subject":"培養と培地","type":"tx","q":"細菌の培養に用い、培養対象に生育環境（栄養素・足場・液相）を提供するものを何というか。","a":"培地","exp":"培地は栄養素供給源であり、増殖の足場や液相も与える。"},{"id":"q232","subject":"培養と培地","type":"tx","q":"培地を固形化するために加える、テングサ属の海草から得られる成分は何か。","a":"寒天","exp":"寒天は培地の固形化に用いられる。約1.5%で平板固形培地となる。"},{"id":"q233","subject":"培養と培地","type":"tx","q":"ウシの心筋・肝などから抽出・濃縮した、可溶性蛋白や発育因子・ビタミンを含む培地材料は何か。","a":"肉エキス（肉浸出液）","exp":"肉エキスは可溶性蛋白・炭水化物・発育因子・塩類を供給する。"},{"id":"q234","subject":"培養と培地","type":"tx","q":"動物筋肉・カゼイン・大豆蛋白などを酵素処理・加水分解し、主に窒素源となる培地材料は何か。","a":"ペプトン","exp":"ペプトンはポリペプチド・アミノ酸を含み主に窒素源となる。"},{"id":"q235","subject":"培養と培地","type":"tx","q":"液体培地・半流動培地・固形培地の寒天濃度をそれぞれ答えよ。","a":"液体0%、半流動0.3〜0.5%、固形1.5%","exp":"寒天濃度により形状が分かれ、用途も異なる。"},{"id":"q236","subject":"培養と培地","type":"tx","q":"半流動培地が主に用いられる試験を2つ挙げよ。","a":"運動性試験、菌株保存","exp":"半流動培地(0.3〜0.5%)は運動性確認や菌株保存に用いる。"},{"id":"q237","subject":"培養と培地","type":"tx","q":"用途による培地分類のうち、選択剤を含まず様々な菌が発育する一般的な培地を何というか。","a":"非選択培地","exp":"非選択培地は分離培養や純培養に使用される。"},{"id":"q238","subject":"培養と培地","type":"tx","q":"目的菌のみを発育させるため選択剤を加えた培地を何というか。","a":"選択培地","exp":"選択剤により目的菌以外の発育を抑える。"},{"id":"q239","subject":"培養と培地","type":"tx","q":"同定検査における生化学的性状試験に用いる培地を何というか。","a":"確認培地","exp":"糖分解や酵素産生などの性状を確認する培地。"},{"id":"q240","subject":"培養と培地","type":"tx","q":"薬剤感受性試験（ディスク拡散法）に標準的に用いる培地の名称を答えよ。","a":"ミューラー・ヒントン（Mueller-Hinton）培地","exp":"薬剤感受性試験用培地として用いられる。"},{"id":"q241","subject":"培養と培地","type":"tx","q":"血液寒天培地で、コロニーの推定に利用できる性質は何か。","a":"溶血性（の違い）","exp":"α・β・γ溶血の違いから菌の推定ができる。"},{"id":"q242","subject":"培養と培地","type":"tx","q":"チョコレート寒天培地が主に分離対象とする菌属は何か。","a":"ヘモフィルス（Haemophilus）属","exp":"加熱処理で易熱性発育阻害成分を除き発育を可能にする。"},{"id":"q243","subject":"培養と培地","type":"tx","q":"チョコレート寒天培地が含み、ヘモフィルスの発育に必要なX因子・V因子の正体をそれぞれ答えよ。","a":"X因子＝ヘミン、V因子＝NAD","exp":"ヘモフィルス属はX・V因子の一方または両方を要求する。"},{"id":"q244","subject":"培養と培地","type":"tx","q":"血液寒天培地とチョコレート寒天培地で、血液を加える温度の違いを答えよ。","a":"血液寒天は45〜50℃、チョコレートは90℃以上（高温）","exp":"チョコレートは高温で血液を加え発育阻害成分を失活させる。"},{"id":"q245","subject":"培養と培地","type":"tx","q":"マンニット食塩寒天培地の選択剤とその対象菌属を答えよ。","a":"選択剤＝7.5%塩化ナトリウム、対象＝ブドウ球菌（Staphylococcus）","exp":"高食塩濃度で耐塩性のブドウ球菌を選択する。"},{"id":"q246","subject":"培養と培地","type":"tx","q":"マッコンキー寒天培地やBTB乳糖加寒天培地で、乳糖分解菌を判別できる原理を簡潔に答えよ。","a":"乳糖分解で生じた酸により指示薬が変色する","exp":"酸産生で指示薬(BTB・ニュートラル赤等)が変色する。"},{"id":"q247","subject":"培養と培地","type":"tx","q":"SS寒天培地が主な分離対象とする2菌属を答えよ。","a":"サルモネラ（Salmonella）、赤痢菌（Shigella）","exp":"SS=Salmonella Shigella用の選択分離培地。"},{"id":"q248","subject":"培養と培地","type":"tx","q":"TCBS寒天培地が分離対象とするビブリオの発育条件上の特徴を2つ答えよ。","a":"好塩性、アルカリ条件下で発育（pH8.8）","exp":"この性質を利用した選択分離培地である。"},{"id":"q249","subject":"培養と培地","type":"tx","q":"NAC寒天培地が分離対象とする菌と、観察できる産生色素を答えよ。","a":"緑膿菌（Pseudomonas aeruginosa）、ピオベルジン・ピオシアニン","exp":"選択剤はナリジクス酸・セトリマイド。"},{"id":"q250","subject":"培養と培地","type":"tx","q":"スキロー（Skirrow）寒天培地で培養する菌属と必要な培養環境を答えよ。","a":"カンピロバクター（Campylobacter）、微好気環境","exp":"微好気環境で培養する選択培地。"},{"id":"q251","subject":"培養と培地","type":"tx","q":"サブローデキストロース寒天培地の主な対象微生物とpHの特徴を答えよ。","a":"真菌、pH5.6（酸性）","exp":"真菌の分離・形態観察に用い、選択剤にクロラムフェニコールを加えることが多い。"},{"id":"q252","subject":"培養と培地","type":"tx","q":"結核菌など抗酸菌の分離に用いる、卵を主成分とする代表的な培地名を答えよ。","a":"小川培地","exp":"選択剤はマラカイト緑。卵蛋白の凝固で固化・殺菌する。"},{"id":"q253","subject":"培養と培地","type":"tx","q":"小川培地の「1%・3%」が示す成分は何か。","a":"リン酸二水素カリウム（の濃度）","exp":"数値はリン酸二水素カリウム濃度を示す。"},{"id":"q254","subject":"培養と培地","type":"tx","q":"レフレル（Löffler）培地の固化方法の特徴を答えよ。","a":"寒天を用いず血清（ウマ血清）で固化する","exp":"ジフテリア菌の分離培地で異染小体の形成がよい。"},{"id":"q255","subject":"培養と培地","type":"tx","q":"B-CYEα寒天培地が分離対象とする菌属と、発育に必要な成分を1つ答えよ。","a":"レジオネラ（Legionella）属、L-システイン（鉄・酵母エキスも可）","exp":"活性炭が発育阻害物質を吸着除去する。"},{"id":"q256","subject":"培養と培地","type":"tx","q":"嫌気性菌培養で培地の酸化還元電位（Eh）を低く保つために加える成分を1つ答えよ。","a":"チオグリコール酸ナトリウム（L-システイン/L-シスチンも可）","exp":"Ehを低く保ち嫌気性菌の発育を助ける。"},{"id":"q257","subject":"培養と培地","type":"tx","q":"クリグラー鉄寒天培地（TSI培地）で、硫化水素産生菌のコロニー部が示す変化を答えよ。","a":"黒変（硫化鉄の形成）","exp":"硫化水素と硫酸第一鉄が反応し硫化鉄(黒色)を生じる。"},{"id":"q258","subject":"培養と培地","type":"tx","q":"TSI培地で、ブドウ糖のみ分解する菌の斜面部・高層部の色調を答えよ。","a":"斜面部は赤（変化なし）、高層部は黄変","exp":"ブドウ糖0.1%含有のため斜面部はアルカリに戻り赤、高層部は黄変。"},{"id":"q259","subject":"培養と培地","type":"tx","q":"SIM培地で判定できる3つの性状を答えよ。","a":"硫化水素産生、インドール産生、運動性","exp":"半流動高層培地で3性状を同時に判定する。"},{"id":"q260","subject":"培養と培地","type":"tx","q":"シモンズ・クエン酸塩培地で陽性のとき斜面部が呈する色を答えよ。","a":"（深）青色","exp":"クエン酸利用でアルカリ化しBTBが青色を呈する。"},{"id":"q261","subject":"培養と培地","type":"ox","q":"培地を固形化するために寒天が用いられる。","a":"○","exp":"寒天はテングサ属海草由来で培地の固形化に使う。"},{"id":"q262","subject":"培養と培地","type":"ox","q":"ペプトンは主に炭素源として培地に加えられる。","a":"×","exp":"ペプトンは主に窒素源として用いられる。"},{"id":"q263","subject":"培養と培地","type":"ox","q":"固形培地の寒天濃度は一般に約1.5%である。","a":"○","exp":"液体0%・半流動0.3〜0.5%・固形1.5%。"},{"id":"q264","subject":"培養と培地","type":"ox","q":"半流動培地は細菌の運動性試験に用いられる。","a":"○","exp":"運動性確認や菌株保存に用いる。"},{"id":"q265","subject":"培養と培地","type":"ox","q":"非選択培地は選択剤を含み目的菌のみを発育させる。","a":"×","exp":"非選択培地は選択剤を含まず様々な菌が発育する。"},{"id":"q266","subject":"培養と培地","type":"ox","q":"血液寒天培地では溶血性の違いから菌を推定できる。","a":"○","exp":"α・β・γ溶血の違いを利用する。"},{"id":"q267","subject":"培養と培地","type":"ox","q":"チョコレート寒天培地はヘモフィルス属の分離に用いられる。","a":"○","exp":"加熱処理で発育阻害成分を除去している。"},{"id":"q268","subject":"培養と培地","type":"ox","q":"チョコレート寒天培地のX因子はNAD、V因子はヘミンである。","a":"×","exp":"X因子＝ヘミン、V因子＝NADである。"},{"id":"q269","subject":"培養と培地","type":"ox","q":"血液寒天培地は45〜50℃に冷ましてから血液を加える。","a":"○","exp":"チョコレート寒天は90℃以上の高温で加える。"},{"id":"q270","subject":"培養と培地","type":"ox","q":"ミューラー・ヒントン培地は薬剤感受性試験に用いられる。","a":"○","exp":"ディスク拡散法の標準培地。"},{"id":"q271","subject":"培養と培地","type":"ox","q":"マンニット食塩寒天培地の選択剤は7.5%塩化ナトリウムである。","a":"○","exp":"耐塩性のブドウ球菌を選択する。"},{"id":"q272","subject":"培養と培地","type":"ox","q":"マッコンキー寒天培地はグラム陽性球菌の選択培地である。","a":"×","exp":"腸内細菌などグラム陰性桿菌の選択培地。"},{"id":"q273","subject":"培養と培地","type":"ox","q":"SS寒天培地はサルモネラ・赤痢菌の分離に用いる。","a":"○","exp":"SS=Salmonella Shigella。"},{"id":"q274","subject":"培養と培地","type":"ox","q":"TCBS寒天培地はビブリオの好塩性とアルカリ発育性を利用する。","a":"○","exp":"pH8.8の選択分離培地。"},{"id":"q275","subject":"培養と培地","type":"ox","q":"TCBS寒天培地は作製時に高圧蒸気滅菌が必要である。","a":"×","exp":"TCBSは作製時滅菌不要の培地である。"},{"id":"q276","subject":"培養と培地","type":"ox","q":"NAC寒天培地は緑膿菌の選択分離に用いられる。","a":"○","exp":"色素(ピオベルジン・ピオシアニン)産生が良好。"},{"id":"q277","subject":"培養と培地","type":"ox","q":"スキロー寒天培地はカンピロバクターを好気環境で培養する。","a":"×","exp":"カンピロバクターは微好気環境で培養する。"},{"id":"q278","subject":"培養と培地","type":"ox","q":"サブローデキストロース寒天培地は真菌の分離に用いられpHは酸性である。","a":"○","exp":"pH5.6で真菌の分離・形態観察に用いる。"},{"id":"q279","subject":"培養と培地","type":"ox","q":"小川培地は抗酸菌（Mycobacterium）の分離に用いられる。","a":"○","exp":"選択剤はマラカイト緑。"},{"id":"q280","subject":"培養と培地","type":"ox","q":"小川培地の1%・3%はマラカイト緑の濃度を示す。","a":"×","exp":"リン酸二水素カリウムの濃度を示す。"},{"id":"q281","subject":"培養と培地","type":"ox","q":"レフレル培地は寒天を用いず血清で固化する。","a":"○","exp":"ジフテリア菌の分離培地で異染小体形成がよい。"},{"id":"q282","subject":"培養と培地","type":"ox","q":"B-CYEα寒天培地はレジオネラ属の分離に用いられる。","a":"○","exp":"L-システイン・鉄・酵母エキスを含む。"},{"id":"q283","subject":"培養と培地","type":"ox","q":"チオグリコール酸ナトリウムは培地の酸化還元電位を高く保つ働きがある。","a":"×","exp":"Ehを低く保ち嫌気性菌の発育を助ける。"},{"id":"q284","subject":"培養と培地","type":"ox","q":"TSI培地で硫化水素産生菌は培地が黒変する。","a":"○","exp":"硫化鉄(黒色)が形成される。"},{"id":"q285","subject":"培養と培地","type":"ox","q":"TSI培地でブドウ糖のみ分解する菌は斜面部が黄変する。","a":"×","exp":"斜面部は赤(変化なし)、高層部のみ黄変する。"},{"id":"q286","subject":"培養と培地","type":"ox","q":"SIM培地では硫化水素産生・インドール産生・運動性を判定できる。","a":"○","exp":"半流動高層培地で3性状を判定する。"},{"id":"q287","subject":"培養と培地","type":"ox","q":"シモンズ・クエン酸塩培地はクエン酸塩利用陽性で斜面部が青色になる。","a":"○","exp":"アルカリ化でBTBが青色を呈する。"},{"id":"q288","subject":"培養と培地","type":"ox","q":"セレナイト培地やアルカリペプトン水は増菌培地である。","a":"○","exp":"検体を直接接種し検出感度を上げる。"},{"id":"q289","subject":"培養と培地","type":"ox","q":"BTB乳糖加寒天培地で乳糖分解菌のコロニーは酸により黄色を呈する。","a":"○","exp":"BTBの酸性色調(黄色)を示す。"},{"id":"q290","subject":"培養と培地","type":"ox","q":"ウイルスは栄養培地（人工培地）で単独培養できる。","a":"×","exp":"ウイルスは生きた細胞が必要で人工培地では増えない。"},{"id":"q291","subject":"微生物各論","type":"tx","q":"Staphylococcus aureus","a":"グラム陽性球菌、通性嫌気性。運動性（−）、耐塩性（＋）。黄色ブドウ球菌。毒素（TSST-1、エンテロトキシン、表皮剥離毒素）やDNaseを産生。","exp":""},{"id":"q292","subject":"微生物各論","type":"tx","q":"Staphylococcus epidermidis","a":"グラム陽性球菌、通性嫌気性。運動性（−）、耐塩性（＋）。表皮ブドウ球菌。皮膚常在菌でCNSに分類される。","exp":""},{"id":"q293","subject":"微生物各論","type":"tx","q":"Micrococcus spp.","a":"グラム陽性球菌、偏性好気性。皮膚常在菌で、ほとんどは非病原性。","exp":""},{"id":"q294","subject":"微生物各論","type":"tx","q":"Streptococcus pyogenes","a":"グラム陽性球菌、通性嫌気性（溶血）。A群レンサ球菌。咽頭炎、猩紅熱、劇症型溶血性連鎖球菌感染症、合併症に急性糸球体腎炎がある。","exp":""},{"id":"q295","subject":"微生物各論","type":"tx","q":"Streptococcus agalactiae","a":"グラム陽性球菌、通性嫌気性（溶血）。B群レンサ球菌。腸管や膣に分布し、新生児髄膜炎の原因となる。","exp":""},{"id":"q296","subject":"微生物各論","type":"tx","q":"Streptococcus pneumoniae","a":"グラム陽性球菌、通性嫌気性（溶血）。双球菌で莢膜あり（＋）。肺炎、髄膜炎の原因。","exp":""},{"id":"q297","subject":"微生物各論","type":"tx","q":"α-Streptococcus","a":"グラム陽性球菌、通性嫌気性。口腔内常在菌。","exp":""},{"id":"q298","subject":"微生物各論","type":"tx","q":"Enterococcus faecalis","a":"グラム陽性球菌、通性嫌気性。耐塩性（＋）。腸管内常在菌。VRE（vanA, vanB）が重要。","exp":""},{"id":"q299","subject":"微生物各論","type":"tx","q":"Enterococcus faecium","a":"グラム陽性球菌、通性嫌気性。耐塩性（＋）。腸管内常在菌。VRE（vanA, vanB）が重要。","exp":""},{"id":"q300","subject":"微生物各論","type":"tx","q":"Enterococcus casseliflavus","a":"グラム陽性球菌、通性嫌気性。運動性（＋）、耐塩性（＋）。vanC1, C2を保有。黄色色素を産生。","exp":""},{"id":"q301","subject":"微生物各論","type":"tx","q":"Enterococcus gallinarum","a":"グラム陽性球菌、通性嫌気性。運動性（＋）、耐塩性（＋）。vanC1, C2を保有。","exp":""},{"id":"q302","subject":"微生物各論","type":"tx","q":"Peptostreptococcus spp.","a":"グラム陽性球菌、偏性嫌気性。ヒト粘膜の常在菌。","exp":""},{"id":"q303","subject":"微生物各論","type":"tx","q":"Neisseria gonorrhoeae","a":"グラム陰性球菌、偏性好気性。莢膜（＋）。リン菌。STD、CO2培養、サイアー・マーチン培地を使用。","exp":""},{"id":"q304","subject":"微生物各論","type":"tx","q":"Neisseria meningitidis","a":"グラム陰性球菌、偏性好気性。莢膜（＋）。髄膜炎菌。5類感染症、CO2培養が必要。","exp":""},{"id":"q305","subject":"微生物各論","type":"tx","q":"Neisseria lactamica","a":"グラム陰性球菌、偏性好気性。口腔内常在菌で非病原性。","exp":""},{"id":"q306","subject":"微生物各論","type":"tx","q":"Moraxella catarrhalis","a":"グラム陰性球菌、偏性好気性。呼吸器感染症。β-ラクタマーゼやDNaseを産生。","exp":""},{"id":"q307","subject":"微生物各論","type":"tx","q":"Veillonella spp.","a":"グラム陰性球菌、偏性嫌気性。口腔内常在菌。","exp":""},{"id":"q308","subject":"微生物各論","type":"tx","q":"Bacillus anthracis","a":"グラム陽性桿菌、通性嫌気性。莢膜（＋）、芽胞（＋）。炭疽菌。4類感染症、人獣共通感染症。","exp":""},{"id":"q309","subject":"微生物各論","type":"tx","q":"Bacillus cereus","a":"グラム陽性桿菌、通性嫌気性。運動性（＋）、芽胞（＋）。セレウス菌。食中毒（腸管毒）の原因。","exp":""},{"id":"q310","subject":"微生物各論","type":"tx","q":"Bacillus subtilis","a":"グラム陽性桿菌、偏性好気性。運動性（＋）、芽胞（＋）。枯草菌。非病原性。","exp":""},{"id":"q311","subject":"微生物各論","type":"tx","q":"Listeria monocytogenes","a":"グラム陽性桿菌、通性嫌気性。運動性（＋）。リステリア症、髄膜炎、人獣共通感染症。","exp":""},{"id":"q312","subject":"微生物各論","type":"tx","q":"Corynebacterium diphtheriae","a":"グラム陽性桿菌、偏性好気性。ジフテリア菌。レフレル培地、異染小体が特徴。","exp":""},{"id":"q313","subject":"微生物各論","type":"tx","q":"Mycobacterium tuberculosis","a":"偏性好気性、抗酸性桿菌。結核菌。2類感染症。小川培地、空気感染、MDR-TB。","exp":""},{"id":"q314","subject":"微生物各論","type":"tx","q":"Mycobacterium bovis","a":"偏性好気性、抗酸性桿菌。ウシ型結核菌。BCGワクチンに使用される。","exp":""},{"id":"q315","subject":"微生物各論","type":"tx","q":"Mycobacterium leprae","a":"偏性好気性桿菌。ハンセン病（らい病）の原因。人工培地で培養不能。","exp":""},{"id":"q316","subject":"微生物各論","type":"tx","q":"Clostridium botulinum","a":"グラム陽性桿菌、偏性嫌気性。運動性（＋）、芽胞（＋）。ボツリヌス菌。毒素型食中毒。","exp":""},{"id":"q317","subject":"微生物各論","type":"tx","q":"Clostridium tetani","a":"グラム陽性桿菌、偏性嫌気性。運動性（＋）、芽胞（＋）。破傷風菌。太鼓バチ状芽胞、神経毒（テタノスパスミン）。","exp":""},{"id":"q318","subject":"微生物各論","type":"tx","q":"Clostridium perfringens","a":"グラム陽性桿菌、偏性嫌気性。莢膜（＋）、芽胞（＋）。ウェルシュ菌。ガス壊疽、食中毒。","exp":""},{"id":"q319","subject":"微生物各論","type":"tx","q":"Clostridioides difficile","a":"グラム陽性桿菌、偏性嫌気性。運動性（＋）、芽胞（＋）。偽膜性大腸炎、CCFA培地。","exp":""},{"id":"q320","subject":"微生物各論","type":"tx","q":"Escherichia coli","a":"グラム陰性桿菌（腸内細菌科）、通性嫌気性。運動性（＋）、乳糖分解（＋）。大腸菌。EHECは3類感染症。","exp":""},{"id":"q321","subject":"微生物各論","type":"tx","q":"Shigella spp.","a":"グラム陰性桿菌（腸内細菌科）、通性嫌気性。赤痢菌。3類感染症。","exp":""},{"id":"q322","subject":"微生物各論","type":"tx","q":"Salmonella Typhi","a":"グラム陰性桿菌（腸内細菌科）、通性嫌気性。運動性（＋）、H2S（＋）。腸チフス。3類感染症。","exp":""},{"id":"q323","subject":"微生物各論","type":"tx","q":"Klebsiella pneumoniae","a":"グラム陰性桿菌（腸内細菌科）、通性嫌気性。莢膜（＋）。院内感染・日和見感染。","exp":""},{"id":"q324","subject":"微生物各論","type":"tx","q":"Serratia marcescens","a":"グラム陰性桿菌（腸内細菌科）、通性嫌気性。運動性（＋）。院内感染、赤色色素を産生。","exp":""},{"id":"q325","subject":"微生物各論","type":"tx","q":"Yersinia pestis","a":"グラム陰性桿菌（腸内細菌科）、通性嫌気性。ペスト菌。1類感染症。低温発育。","exp":""},{"id":"q326","subject":"微生物各論","type":"tx","q":"Pseudomonas aeruginosa","a":"グラム陰性桿菌、偏性好気性（ブドウ糖非発酵）。運動性（＋）。緑膿菌。MDRP（5類感染症）。","exp":""},{"id":"q327","subject":"微生物各論","type":"tx","q":"Vibrio cholerae","a":"グラム陰性桿菌、通性嫌気性。運動性（＋）、好塩性（＋）、白糖分解（＋）。コレラ菌。3類感染症。TCBS培地。","exp":""},{"id":"q328","subject":"微生物各論","type":"tx","q":"Vibrio parahaemolyticus","a":"グラム陰性桿菌、通性嫌気性。運動性（＋）、好塩性（＋）。腸炎ビブリオ。食中毒。","exp":""},{"id":"q329","subject":"微生物各論","type":"tx","q":"Campylobacter jejuni","a":"グラム陰性桿菌（らせん菌）、微好気性。運動性（＋）。食中毒、合併症にギラン・バレー症候群。スキロー培地。","exp":""},{"id":"q330","subject":"微生物各論","type":"tx","q":"Helicobacter pylori","a":"グラム陰性桿菌（らせん菌）、微好気性。運動性（＋）。胃炎、胃潰瘍。","exp":""},{"id":"q331","subject":"微生物各論","type":"tx","q":"Bacteroides fragilis","a":"グラム陰性桿菌、偏性嫌気性。腸管内常在菌、腹腔内感染症、BBE培地。","exp":""},{"id":"q332","subject":"微生物各論","type":"tx","q":"Treponema pallidum","a":"らせん菌。梅毒の病原体。人工培地で発育不能。","exp":""},{"id":"q333","subject":"微生物各論","type":"tx","q":"Mycoplasma pneumoniae","a":"細胞壁をもたない。PPLO培地で培養可能。マイコプラズマ肺炎。","exp":""},{"id":"q334","subject":"微生物各論","type":"tx","q":"Chlamydia trachomatis","a":"性感染症（STD）、トラコーマの病原体。人工培地で発育不能。","exp":""},{"id":"q335","subject":"微生物各論","type":"tx","q":"Candida albicans","a":"酵母様真菌。カンジダ症。","exp":""},{"id":"q336","subject":"微生物各論","type":"tx","q":"Cryptococcus neoformans","a":"酵母様真菌。クリプトコッカス症。","exp":""},{"id":"q337","subject":"微生物各論","type":"tx","q":"Aspergillus fumigatus","a":"糸状菌。アスペルギルス症。","exp":""},{"id":"q338","subject":"微生物各論","type":"tx","q":"Sporothrix schenckii","a":"二形性真菌。スポロトリコーシス。","exp":""},{"id":"q339","subject":"微生物各論","type":"tx","q":"Pneumocystis jirovecii","a":"真菌（その他）。ニューモシスチス肺炎の原因。","exp":""},{"id":"q340","subject":"微生物各論","type":"tx","q":"芽胞をもつ細菌は？","a":"Bacillus属、Clostridium属、悪環境（乾燥・熱・紫外線など）に耐えるための器官","exp":""},{"id":"q341","subject":"微生物各論","type":"tx","q":"莢膜をもつ細菌とその機能は？","a":"Streptococcus pneumoniae、Haemophilus influenzae、Klebsiella pneumoniae、Bacillus anthracis、Bordetella pertussis、貪食作用などの宿主の防御機能に拮抗すための膜状物質","exp":""},{"id":"q342","subject":"微生物各論","type":"tx","q":"空気予防策に該当する微生物は？","a":"結核菌、麻疹ウイルス、水痘・帯状疱疹ウイルス","exp":""},{"id":"q343","subject":"微生物各論","type":"tx","q":"飛沫予防策に該当するウイルスは？","a":"風疹ウイルス、アデノウイルス、インフルエンザウイルス、ムンプスウイルス、コロナウイルスなど","exp":""},{"id":"q344","subject":"微生物各論","type":"tx","q":"飛沫予防策に該当する細菌は？","a":"インフルエンザ菌、髄膜炎菌、ジフテリア菌、百日咳菌、ペスト菌、溶連菌など","exp":""},{"id":"q345","subject":"微生物各論","type":"tx","q":"接触予防策に該当する微生物は？","a":"各種耐性菌、ノロウイルス、ロタウイルス、アデノウイルス、疥癬など","exp":""},{"id":"q346","subject":"微生物各論","type":"tx","q":"一類感染症は？","a":"南米出血熱、エボラ出血熱、ラッサ熱、ペスト、天然痘、クリミア・コンゴ出血熱、マールブルグ熱","exp":""},{"id":"q347","subject":"微生物各論","type":"tx","q":"二類感染症は？","a":"鳥インフルエンザ（H5N1）、ジフテリア、重症急性呼吸器症候群（SARS）、急性灰白髄炎（ポリオ）、結核","exp":""},{"id":"q348","subject":"微生物各論","type":"tx","q":"三類感染症は？","a":"細菌性赤痢、腸チフス、パラチフス、腸管出血性大腸菌感染症、コレラ","exp":""},{"id":"q349","subject":"微生物各論","type":"tx","q":"呼吸器系の常在菌は？","a":"α-Streptpcoccus , Micrococcus spp. , Neisseria spp. , Corynebacterium spp. , 口腔内嫌気性菌など","exp":""},{"id":"q350","subject":"微生物各論","type":"tx","q":"腸管内の常在菌は？","a":"Bacterides spp. , E. coli , Enterococcus spp. , Clostridium spp. , 腸内細菌など","exp":""},{"id":"q351","subject":"微生物各論","type":"tx","q":"皮膚の常在菌は？","a":"CNS、Micrococcus spp. , Corynebacterium spp. , Cutibacterium acnes","exp":""},{"id":"q352","subject":"微生物各論","type":"tx","q":"膣の常在菌は？","a":"Lactobacillus spp. （デーデルライン桿菌）","exp":""},{"id":"q353","subject":"微生物各論","type":"tx","q":"偏性細胞内寄生性なのは？","a":"リケッチア、クラミジア、ウイルス","exp":""},{"id":"q354","subject":"微生物各論","type":"tx","q":"通性細胞内寄生性なのは？","a":"結核菌、リステリア、サルモネラ属菌、レジオネラ属菌","exp":""},{"id":"q355","subject":"微生物各論","type":"tx","q":"グラム陰性桿菌の中で食中毒に関係するのは？","a":"Shigella , Salmonella , E. coli , Yersinia enterocolitica , Plesiomonas shigelloides , Vibrio , Aeromonas , Campylobacter","exp":""},{"id":"q356","subject":"微生物各論","type":"tx","q":"抗菌薬関連下痢症に関連するのは？","a":"MRSA , Klebsiella oxytoca , Clostridioides difficile","exp":""},{"id":"q357","subject":"微生物各論","type":"tx","q":"毒素型食中毒の原因菌は？","a":"Staphylococcus aureus , Bacillus cereus , Clostridium botulinum","exp":""},{"id":"q358","subject":"微生物各論","type":"tx","q":"感染型食中毒の原因菌は？","a":"Vibrio parahaemolyticus、Salmonella、病原大腸菌、Campylobacter、Clostridium perfringens","exp":""},{"id":"q359","subject":"微生物各論","type":"tx","q":"極単毛性鞭毛をもつ菌種は？","a":"Vibrio属、Legionella属、Aeromonas属、Pseudomonas aeruginosa","exp":""},{"id":"q360","subject":"微生物各論","type":"tx","q":"両毛性鞭毛をもつ菌種は？","a":"Campylobacer属","exp":""},{"id":"q361","subject":"微生物各論","type":"tx","q":"叢毛性（極多毛性）鞭毛をもつ菌種は？","a":"Helicobacter pylori、Pseudomonas fluorescens、Pseudomonas putida、Burkholderia cepacia、Burkholderia pseudomallei、Stenotrohomonas maltophilia","exp":""},{"id":"q362","subject":"微生物各論","type":"tx","q":"周毛性鞭毛をもつ菌種は？","a":"腸内細菌科、Bacillus cereus、Bacillus subtilis、Listeria monocytogenes、Clostridium属","exp":""},{"id":"q363","subject":"微生物各論","type":"tx","q":"炭酸ガス培養が必須な菌種は？","a":"Neisseria gonorrhoeae , Neisseria meningitides","exp":""},{"id":"q364","subject":"微生物各論","type":"tx","q":"微好気培養が必須な菌種は？","a":"Campylobacter , Helicobacter","exp":""},{"id":"q365","subject":"微生物各論","type":"tx","q":"4℃で発育可能な菌種は？","a":"Yersinia pestis , Yersinia enterocolitica , Listeria monocytogenes","exp":""},{"id":"q366","subject":"微生物各論","type":"tx","q":"4℃で死滅しやすい菌種は？","a":"Neisseria gonorrhoeae , Neisseria meningitides","exp":""},{"id":"q367","subject":"微生物各論","type":"tx","q":"皮膚糸状菌に属するのは？","a":"Microsporum、Trichophyton、Epidermophyton","exp":""},{"id":"q368","subject":"微生物各論","type":"tx","q":"黒色真菌に属するのは？","a":"Fonsecaea、Exophiala、Phialophora、Cladophialophora","exp":""},{"id":"q369","subject":"微生物各論","type":"tx","q":"輸入真菌に属するのは？","a":"Coccidioides immitis、Histoplazma capsulatum、Blastomyces dermatitidis、Paracoccidioides brasiliensis、Talaromyces marneffei（旧Penicillium marneffei）","exp":""},{"id":"q370","subject":"微生物各論","type":"tx","q":"二形成真菌は？","a":"輸入真菌、Sporothrix schenckii","exp":""}]};
+
+/* ====== 初期化 ====== */
+const Q = (APP_DATA.questions || []).map((q, i) => ({ ...q, idx: i }));
+const SUBJECTS = [...new Set(Q.map(q => q.subject).filter(s => s))];
+const TYPE_LABEL = { ox: "○×", mc: "多肢選択", tx: "記述" };
+const TYPES = ["ox", "mc", "tx"].filter(t => Q.some(q => q.type === t));
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+const speechOK = !!SR;
+const STORE_KEY = "ankicard_" + (APP_DATA.id || "default");
+
+let store = { learned: {}, weak: {} };
+let storageOK = true;
+try {
+  localStorage.setItem("__t", "1"); localStorage.removeItem("__t");
+  const saved = localStorage.getItem(STORE_KEY);
+  if (saved) store = Object.assign(store, JSON.parse(saved));
+} catch (e) { storageOK = false; }
+function save() {
+  if (!storageOK) return;
+  try { localStorage.setItem(STORE_KEY, JSON.stringify(store)); } catch (e) {}
+}
+
+document.getElementById("appTitle").textContent = APP_DATA.title || "暗記カード";
+document.title = APP_DATA.title || "暗記カード";
+document.getElementById("appOrg").textContent = APP_DATA.org || "";
+if (!storageOK) document.getElementById("storageNote").textContent =
+  "※ この環境では学習記録を保存できません(画面を閉じるとリセットされます)。ファイルをPCやスマホ本体にコピーして開くと保存されます。";
+
+/* ====== 状態 ====== */
+let selSubjects = new Set();   // 空 = 全項目
+let selTypes = new Set();      // 空 = 全形式
+let mode = "";                  // memorize | practice | review
+let order = "seq";
+let count = 10;
+let deck = [];                  // 出題中の問題列
+let pos = 0;
+let answers = [];               // practice/review: {q, correct}
+let flipped = false;
+let recog = null, recording = false;
+
+/* ====== 共通 ====== */
+function show(id) {
+  document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
+  document.getElementById(id).classList.add("active");
+  window.scrollTo(0, 0);
+}
+function shuffle(a) {
+  const b = a.slice();
+  for (let i = b.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [b[i], b[j]] = [b[j], b[i]];
+  }
+  return b;
+}
+function pool() {
+  let p = selSubjects.size === 0 ? Q : Q.filter(q => selSubjects.has(q.subject));
+  if (selTypes.size > 0) p = p.filter(q => selTypes.has(q.type));
+  return p;
+}
+function isMC(q) { return q.type === "mc" && Array.isArray(q.choices) && q.choices.length >= 2; }
+function parseMCAnswer(q) {
+  const set = new Set();
+  String(q.a == null ? "" : q.a).split(/[,、，\s]+/).forEach(tok => {
+    tok = tok.trim(); if (!tok) return;
+    const n = parseInt(tok, 10);
+    if (!isNaN(n) && n >= 1 && n <= q.choices.length) { set.add(n); return; }
+    const idx = q.choices.findIndex(c => String(c).trim() === tok);
+    if (idx >= 0) set.add(idx + 1);
+  });
+  return set;
+}
+function questionText(q) {
+  if (isMC(q)) return q.q + "\n\n" + q.choices.map((c, i) => (i + 1) + ". " + c).join("\n");
+  return q.q;
+}
+function answerText(q) {
+  if (isMC(q)) { const c = parseMCAnswer(q); return [...c].map(n => n + ". " + q.choices[n - 1]).join("\n"); }
+  if (q.type === "ox") return normOX(q.a);
+  return q.a;
+}
+function weakList() {
+  return pool().filter(q => store.weak[q.id]);
+}
+function esc(s) {
+  return String(s == null ? "" : s);
+}
+function confirmExit() {
+  if (confirm("途中で終了しますか?")) { stopMic(); show("scrHome"); refreshHome(); }
+}
+
+/* ====== ホーム ====== */
+function refreshHome() {
+  const p = pool();
+  document.getElementById("stTotal").textContent = p.length;
+  document.getElementById("stLearned").textContent = p.filter(q => store.learned[q.id]).length;
+  const w = weakList().length;
+  document.getElementById("stWeak").textContent = w;
+  const badge = document.getElementById("weakBadge");
+  badge.style.display = w > 0 ? "flex" : "none";
+  badge.textContent = w;
+}
+function buildSubjects() {
+  const block = document.getElementById("subjBlock");
+  if (SUBJECTS.length <= 1) { block.style.display = "none"; return; }
+  const box = document.getElementById("subjChips");
+  box.innerHTML = "";
+  const all = document.createElement("button");
+  all.className = "chip on"; all.textContent = "全項目";
+  all.onclick = () => { selSubjects.clear(); paintChips(); refreshHome(); };
+  box.appendChild(all);
+  SUBJECTS.forEach(s => {
+    const c = document.createElement("button");
+    c.className = "chip"; c.textContent = s; c.dataset.s = s;
+    c.onclick = () => {
+      selSubjects.has(s) ? selSubjects.delete(s) : selSubjects.add(s);
+      if (selSubjects.size === SUBJECTS.length) selSubjects.clear();
+      paintChips(); refreshHome();
+    };
+    box.appendChild(c);
+  });
+  function paintChips() {
+    box.querySelectorAll(".chip").forEach(c => {
+      if (!c.dataset.s) c.classList.toggle("on", selSubjects.size === 0);
+      else c.classList.toggle("on", selSubjects.has(c.dataset.s));
+    });
+  }
+}
+function buildTypes() {
+  const block = document.getElementById("typeBlock");
+  if (TYPES.length <= 1) { block.style.display = "none"; return; }
+  const box = document.getElementById("typeChips");
+  box.innerHTML = "";
+  const all = document.createElement("button");
+  all.className = "chip on"; all.textContent = "すべて";
+  all.onclick = () => { selTypes.clear(); paintTypeChips(); refreshHome(); };
+  box.appendChild(all);
+  TYPES.forEach(t => {
+    const c = document.createElement("button");
+    c.className = "chip"; c.textContent = TYPE_LABEL[t]; c.dataset.t = t;
+    c.onclick = () => {
+      selTypes.has(t) ? selTypes.delete(t) : selTypes.add(t);
+      if (selTypes.size === TYPES.length) selTypes.clear();
+      paintTypeChips(); refreshHome();
+    };
+    box.appendChild(c);
+  });
+  function paintTypeChips() {
+    box.querySelectorAll(".chip").forEach(c => {
+      if (!c.dataset.t) c.classList.toggle("on", selTypes.size === 0);
+      else c.classList.toggle("on", selTypes.has(c.dataset.t));
+    });
+  }
+}
+
+/* ====== 設定画面 ====== */
+function goSetup(m) {
+  mode = m;
+  const p = pool();
+  if (p.length === 0) { alert("選択中の項目に問題がありません。"); return; }
+  document.getElementById("setupOrder").style.display = m === "memorize" ? "" : "none";
+  document.getElementById("setupCount").style.display = m === "practice" ? "" : "none";
+  if (m === "practice") buildCountRow(p.length);
+  const scopeParts = [selSubjects.size === 0 ? "全項目" : [...selSubjects].join("、")];
+  if (selTypes.size > 0) scopeParts.push([...selTypes].map(t => TYPE_LABEL[t]).join("・"));
+  document.getElementById("setupScope").textContent = scopeParts.join(" / ") + "(" + p.length + "問)";
+  show("scrSetup");
+}
+function pickOrder(el) {
+  order = el.dataset.order;
+  document.querySelectorAll("#setupOrder .opt").forEach(o => o.classList.toggle("on", o === el));
+}
+function buildCountRow(max) {
+  const row = document.getElementById("countRow");
+  row.innerHTML = "";
+  const presets = [5, 10, 20, 30].filter(n => n < max);
+  presets.push(max);
+  count = Math.min(10, max);
+  presets.forEach(n => {
+    const b = document.createElement("button");
+    b.className = "opt" + (n === count ? " on" : "");
+    b.textContent = n === max ? "全問(" + max + ")" : n + "問";
+    b.onclick = () => {
+      count = n;
+      row.querySelectorAll(".opt").forEach(o => o.classList.remove("on"));
+      b.classList.add("on");
+    };
+    row.appendChild(b);
+  });
+  // 自由入力
+  const free = document.createElement("button");
+  free.className = "opt";
+  free.innerHTML = '自由 <input type="number" min="1" max="' + max + '" placeholder="数">';
+  const inp = free.querySelector("input");
+  free.onclick = () => { inp.focus(); };
+  inp.oninput = () => {
+    let v = parseInt(inp.value, 10);
+    if (v >= 1) {
+      count = Math.min(v, max);
+      row.querySelectorAll(".opt").forEach(o => o.classList.remove("on"));
+      free.classList.add("on");
+    }
+  };
+  row.appendChild(free);
+}
+
+/* ====== セッション開始 ====== */
+function startSession() {
+  const p = pool();
+  if (mode === "memorize") {
+    deck = order === "rand" ? shuffle(p) : p.slice();
+    pos = 0;
+    show("scrCard"); renderCard();
+  } else if (mode === "practice") {
+    deck = shuffle(p).slice(0, count);
+    pos = 0; answers = [];
+    show("scrQuiz"); renderQuiz();
+  }
+}
+function startReview() {
+  const w = weakList();
+  if (w.length === 0) { alert("弱点問題はありません。練習モードで間違えた問題がここに登録されます。"); return; }
+  mode = "review";
+  deck = shuffle(w);
+  pos = 0; answers = [];
+  show("scrQuiz"); renderQuiz();
+}
+
+/* ====== 暗記モード ====== */
+function renderCard() {
+  const q = deck[pos];
+  flipped = false;
+  document.getElementById("card").classList.remove("flip");
+  document.getElementById("cardPos").textContent = (pos + 1) + " / " + deck.length;
+  document.getElementById("cardBar").style.width = ((pos + 1) / deck.length * 100) + "%";
+  document.getElementById("cardSubjF").textContent = q.subject || "";
+  document.getElementById("cardSubjB").textContent = q.subject || "";
+  document.getElementById("cardQ").textContent = questionText(q);
+  document.getElementById("cardA").textContent = answerText(q);
+  const ex = document.getElementById("cardExp");
+  if (q.exp) { ex.textContent = q.exp; ex.style.display = ""; } else ex.style.display = "none";
+  const mk = document.getElementById("cardMark");
+  if (store.learned[q.id]) { mk.textContent = "覚えた"; mk.className = "mark learned"; mk.style.display = ""; }
+  else if (store.weak[q.id]) { mk.textContent = "弱点"; mk.className = "mark weak"; mk.style.display = ""; }
+  else mk.style.display = "none";
+  document.getElementById("btnPrev").disabled = pos === 0;
+  document.getElementById("btnNext").textContent = pos === deck.length - 1 ? "おわり" : "次へ →";
+}
+function flipCard() {
+  flipped = !flipped;
+  document.getElementById("card").classList.toggle("flip", flipped);
+}
+function judgeCard(ok) {
+  const q = deck[pos];
+  if (ok) { store.learned[q.id] = true; delete store.weak[q.id]; }
+  else { store.weak[q.id] = true; delete store.learned[q.id]; }
+  save();
+  moveCard(1);
+}
+function moveCard(d) {
+  if (d > 0 && pos === deck.length - 1) { finishMemorize(); return; }
+  pos = Math.max(0, Math.min(deck.length - 1, pos + d));
+  renderCard();
+}
+function finishMemorize() {
+  const learned = deck.filter(q => store.learned[q.id]).length;
+  document.getElementById("resScore").innerHTML = learned + ' <small>/ ' + deck.length + ' 覚えた</small>';
+  document.getElementById("resRate").textContent = "1周おつかれさまでした";
+  const weak = deck.filter(q => store.weak[q.id]);
+  document.getElementById("resMsg").textContent = weak.length > 0 ? "「まだ」の問題は弱点復習に登録されました" : "すべて「覚えた」になりました!";
+  renderWrongList(weak);
+  document.getElementById("btnRetryWrong").style.display = weak.length > 0 ? "" : "none";
+  document.getElementById("btnRetryWrong").onclick = () => {
+    mode = "memorize"; deck = shuffle(weak); pos = 0; show("scrCard"); renderCard();
+  };
+  show("scrResult");
+}
+
+/* ====== 練習/復習モード ====== */
+function renderQuiz() {
+  const q = deck[pos];
+  document.getElementById("quizPos").textContent = (pos + 1) + " / " + deck.length;
+  document.getElementById("quizBar").style.width = (pos / deck.length * 100) + "%";
+  document.getElementById("quizSubj").textContent = q.subject || "";
+  const tl = { ox: "○×問題", mc: "多肢選択", tx: "記述(口頭)" };
+  document.getElementById("quizType").textContent = tl[q.type] || "";
+  document.getElementById("quizQ").textContent = q.q;
+  const box = document.getElementById("quizControls");
+  box.innerHTML = "";
+  if (q.type === "ox") {
+    const row = document.createElement("div");
+    row.className = "oxrow";
+    [["○", "o"], ["×", "x"]].forEach(([label, cls]) => {
+      const b = document.createElement("button");
+      b.className = "oxbtn " + cls; b.textContent = label;
+      b.onclick = () => answerOX(label);
+      row.appendChild(b);
+    });
+    box.appendChild(row);
+  } else if (isMC(q)) {
+    renderMC(q, box);
+  } else {
+    if (speechOK) {
+      const mic = document.createElement("button");
+      mic.className = "btn voice"; mic.id = "micBtn";
+      mic.textContent = "🎤 声で答える";
+      mic.onclick = toggleMic;
+      box.appendChild(mic);
+      const out = document.createElement("div");
+      out.id = "micText"; out.className = "mic-text"; out.style.display = "none";
+      box.appendChild(out);
+    }
+    const b = document.createElement("button");
+    b.className = "btn primary"; b.textContent = "答えを見る";
+    b.onclick = revealAnswer;
+    box.appendChild(b);
+    const hint = document.createElement("p");
+    hint.className = "note";
+    hint.textContent = speechOK ? "口頭で答えてから確認しましょう（声で答えるとメモできます）" : "口頭で答えてから確認しましょう";
+    box.appendChild(hint);
+  }
+}
+function renderMC(q, box) {
+  const correct = parseMCAnswer(q);
+  const multi = correct.size > 1;
+  const sel = new Set();
+  const row = document.createElement("div");
+  row.className = "mcrow";
+  q.choices.forEach((ch, i) => {
+    const n = i + 1;
+    const b = document.createElement("button");
+    b.className = "mcbtn";
+    const numSpan = document.createElement("span"); numSpan.className = "mcn"; numSpan.textContent = n;
+    const txtSpan = document.createElement("span"); txtSpan.className = "mct"; txtSpan.textContent = ch;
+    b.appendChild(numSpan); b.appendChild(txtSpan);
+    b.onclick = () => {
+      if (multi) {
+        if (sel.has(n)) { sel.delete(n); b.classList.remove("sel"); }
+        else { sel.add(n); b.classList.add("sel"); }
+      } else {
+        gradeMC(q, new Set([n]), correct);
+      }
+    };
+    row.appendChild(b);
+  });
+  box.appendChild(row);
+  if (multi) {
+    const submit = document.createElement("button");
+    submit.className = "btn primary"; submit.textContent = "決定";
+    submit.onclick = () => { if (sel.size === 0) { alert("選択肢を選んでください。"); return; } gradeMC(q, sel, correct); };
+    box.appendChild(submit);
+    const hint = document.createElement("p");
+    hint.className = "note"; hint.textContent = "あてはまるものをすべて選んで「決定」";
+    box.appendChild(hint);
+  }
+}
+function gradeMC(q, sel, correct) {
+  const ok = sel.size === correct.size && [...sel].every(n => correct.has(n));
+  recordAnswer(q, ok);
+  showMCFeedback(q, ok, sel, correct);
+}
+function showMCFeedback(q, correct, sel, correctSet) {
+  const box = document.getElementById("quizControls");
+  box.innerHTML = "";
+  const fb = document.createElement("div");
+  fb.className = "feedback " + (correct ? "ok" : "ng");
+  const corrText = [...correctSet].sort((a, b) => a - b).map(n => n + ". " + q.choices[n - 1]).join("、");
+  const yourText = [...sel].sort((a, b) => a - b).join("・");
+  fb.innerHTML = '<div class="head">' + (correct ? "正解!" : "不正解…") + '</div>' +
+    '<div class="ans">正解: <b>' + escHTML(corrText) + '</b>(あなたの解答: ' + escHTML(yourText) + ')</div>' +
+    (q.exp ? '<div class="exp">' + escHTML(q.exp) + '</div>' : '');
+  box.appendChild(fb);
+  const b = document.createElement("button");
+  b.className = "btn primary";
+  b.textContent = pos === deck.length - 1 ? "結果を見る" : "次の問題へ";
+  b.onclick = nextQuiz;
+  box.appendChild(b);
+}
+function toggleMic() {
+  const btn = document.getElementById("micBtn");
+  const out = document.getElementById("micText");
+  if (recording) { if (recog) recog.stop(); return; }
+  try {
+    recog = new SR();
+    recog.lang = "ja-JP"; recog.interimResults = true; recog.continuous = false;
+    recog.onstart = () => { recording = true; btn.classList.add("rec"); btn.textContent = "● 録音中…（タップで停止）"; out.style.display = ""; out.textContent = "…"; };
+    recog.onresult = (e) => {
+      let txt = "";
+      for (let i = 0; i < e.results.length; i++) txt += e.results[i][0].transcript;
+      out.textContent = txt || "…";
+    };
+    recog.onerror = (e) => { out.style.display = ""; out.textContent = "(音声認識を利用できませんでした: " + (e.error || "") + ")"; };
+    recog.onend = () => { recording = false; if (btn) { btn.classList.remove("rec"); btn.textContent = "🎤 声で答える"; } };
+    recog.start();
+  } catch (err) {
+    out.style.display = ""; out.textContent = "(この端末では音声入力に対応していません)";
+  }
+}
+function stopMic() { try { if (recog && recording) recog.stop(); } catch (e) {} }
+function answerOX(picked) {
+  const q = deck[pos];
+  const correct = normOX(picked) === normOX(q.a);
+  recordAnswer(q, correct);
+  showFeedback(q, correct, picked);
+}
+function normOX(s) {
+  s = String(s || "").trim();
+  return /^[○〇oOまる]$|^マル$/.test(s) ? "○" : "×";
+}
+function revealAnswer() {
+  stopMic();
+  const q = deck[pos];
+  const box = document.getElementById("quizControls");
+  box.innerHTML = "";
+  const fb = document.createElement("div");
+  fb.className = "feedback ok";
+  fb.style.background = "var(--blue-soft)"; fb.style.borderColor = "var(--blue)";
+  fb.innerHTML = '<div class="head" style="color:var(--blue2)">答え</div><div class="ans">' + escHTML(q.a) + '</div>' +
+    (q.exp ? '<div class="exp">' + escHTML(q.exp) + '</div>' : '');
+  box.appendChild(fb);
+  const judge = document.createElement("div");
+  judge.className = "judge";
+  const no = document.createElement("button");
+  no.className = "btn no"; no.textContent = "答えられなかった";
+  no.onclick = () => { recordAnswer(q, false); nextQuiz(); };
+  const yes = document.createElement("button");
+  yes.className = "btn yes"; yes.textContent = "答えられた";
+  yes.onclick = () => { recordAnswer(q, true); nextQuiz(); };
+  judge.appendChild(no); judge.appendChild(yes);
+  box.appendChild(judge);
+}
+function showFeedback(q, correct, picked) {
+  const box = document.getElementById("quizControls");
+  box.innerHTML = "";
+  const fb = document.createElement("div");
+  fb.className = "feedback " + (correct ? "ok" : "ng");
+  fb.innerHTML = '<div class="head">' + (correct ? "正解!" : "不正解…") + '</div>' +
+    '<div class="ans">正解: <b>' + escHTML(normOX(q.a)) + '</b>(あなたの解答: ' + escHTML(picked) + ')</div>' +
+    (q.exp ? '<div class="exp">' + escHTML(q.exp) + '</div>' : '');
+  box.appendChild(fb);
+  const b = document.createElement("button");
+  b.className = "btn primary";
+  b.textContent = pos === deck.length - 1 ? "結果を見る" : "次の問題へ";
+  b.onclick = nextQuiz;
+  box.appendChild(b);
+}
+function escHTML(s) {
+  return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+function recordAnswer(q, correct) {
+  answers.push({ q, correct });
+  if (correct) {
+    if (mode === "review") { delete store.weak[q.id]; }
+  } else {
+    store.weak[q.id] = true; delete store.learned[q.id];
+  }
+  save();
+}
+function nextQuiz() {
+  stopMic();
+  if (pos === deck.length - 1) { finishQuiz(); return; }
+  pos++; renderQuiz();
+}
+function finishQuiz() {
+  const ok = answers.filter(a => a.correct).length;
+  const total = answers.length;
+  const rate = total ? Math.round(ok / total * 100) : 0;
+  document.getElementById("resScore").innerHTML = ok + ' <small>/ ' + total + ' 問正解</small>';
+  document.getElementById("resRate").textContent = "正答率 " + rate + "%";
+  const msg = document.getElementById("resMsg");
+  if (mode === "review") {
+    const remain = weakList().length;
+    msg.textContent = remain === 0 ? "弱点をすべて克服しました!" : "残りの弱点: " + remain + "問";
+  } else {
+    msg.textContent = rate === 100 ? "全問正解!すばらしい!" : rate >= 80 ? "あと少し!" : rate >= 60 ? "繰り返し練習しましょう" : "弱点復習で確実に覚えましょう";
+  }
+  const wrongs = answers.filter(a => !a.correct).map(a => a.q);
+  renderWrongList(wrongs);
+  const retry = document.getElementById("btnRetryWrong");
+  retry.style.display = wrongs.length > 0 ? "" : "none";
+  retry.textContent = "間違いをもう一度";
+  retry.onclick = () => {
+    deck = shuffle(wrongs); pos = 0; answers = [];
+    show("scrQuiz"); renderQuiz();
+  };
+  show("scrResult");
+}
+function renderWrongList(list) {
+  const box = document.getElementById("resWrongs");
+  if (list.length === 0) { box.innerHTML = ""; return; }
+  let html = '<h3>間違えた問題(' + list.length + '問)</h3>';
+  list.forEach(q => {
+    html += '<div class="witem"><div class="q">' + escHTML(q.q) + '</div><div class="a">答え: ' + escHTML(answerText(q)) + '</div>' +
+      (q.exp ? '<div class="e">' + escHTML(q.exp) + '</div>' : '') + '</div>';
+  });
+  box.innerHTML = html;
+}
+function retryWrong() {} // 動的に上書き
+
+/* ====== 起動 ====== */
+buildSubjects();
+buildTypes();
+refreshHome();
+</script>
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('./service-worker.js'));
+}
+</script></body>
+</html>

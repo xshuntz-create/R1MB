@@ -1,0 +1,9 @@
+{
+"name":"1年微生物学暗記カード",
+"short_name":"微生物暗記",
+"start_url":"./index.html",
+"display":"standalone",
+"background_color":"#E9EDF1",
+"theme_color":"#1D4ED8",
+"icons":[{"src":"icon-192.png","sizes":"192x192","type":"image/png"},{"src":"icon-512.png","sizes":"512x512","type":"image/png"}]
+}
